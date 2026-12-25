@@ -27,7 +27,7 @@ struct StorageScreen: View {
     }
 
     /// Caches that the app can reload at any time.
-    static let caches = ["KelimeMeali", "KelimeZamanlari", "MushafDuzeni"]
+    static let caches = ["KelimeMeali", "KelimeZamanlari", "MushafDuzeni", BookFiles.folderName]
     /// Individual files in the Caches folder that the app recomputes itself ().
     static let cacheFiles = ["esma-ayetler-"]
 

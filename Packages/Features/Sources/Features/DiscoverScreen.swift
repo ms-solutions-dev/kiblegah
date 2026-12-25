@@ -3,9 +3,6 @@ import DesignSystem
 import SwiftUI
 import UserData
 
-/// Keşfet as a discovery page: search and „Sor“ in one row at the top, below it
-/// the Bugün carousel, then a compact list with a color field per area. No dead end;
-/// Ayarlar stays as the last row. Namaz-Rehber is in the backlog (`Backlog.prayerGuide`).
 struct DiscoverScreen: View {
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var size
@@ -35,73 +32,61 @@ struct DiscoverScreen: View {
                 Text(app: "kesfet.bugun")
             }
             Section {
-                if !tabs.contains(.dhikr) {
+                CategoryTileGrid(tiles: tiles) { direction.open($0, tabs: settings.tabs) }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+            Section {
+                if let library = plugins.libraryEntry() {
+                    NavigationLink(value: library.goal) {
+                        label(
+                            Text(verbatim: localized(key: library.titleKey)),
+                            bottom: localized(key: library.subKey), icon: library.icon, ton: .sage)
+                    }
+                } else {
                     row(
-                        .dhikr, "sekme.zikir",
-                        bottom: localized("kesfet.zikir.alt \(store.dhikrTotal(days: 1))"),
-                        icon: AppTab.dhikr.icon, ton: .turquoise)
+                        .freeBooks, "kitaplik.baslik", bottom: localized("kesfet.kitaplik.alt"),
+                        icon: "books.vertical", ton: .sage)
                 }
-                if !tabs.contains(.divineNames) {
-                    row(
-                        .divineName, "sekme.esma", bottom: localized("kesfet.esma.alt"),
-                        icon: AppTab.divineNames.icon,
-                        ton: .saffron)
-                }
-                if !tabs.contains(.hadith) {
-                    row(
-                        .hadith, "sekme.hadis", bottom: localized("kesfet.hadis.alt"),
-                        icon: AppTab.hadith.icon,
-                        ton: .sea)
-                }
-                if !tabs.contains(.quiz) {
-                    row(
-                        .quiz, "sekme.quiz", bottom: localized("kesfet.quiz.alt"), icon: AppTab.quiz.icon,
-                        ton: .olive)
-                }
+                row(
+                    .calendar, "takvim.baslik", bottom: localized("kesfet.takvim.alt"), icon: "calendar",
+                    ton: .rose)
                 if Backlog.prayerGuide {
                     row(
                         .guide, "rehber.baslik", bottom: localized("kesfet.rehber.alt"), icon: "figure.stand",
                         ton: .olive)
                 }
                 row(
-                    .calendar, "takvim.baslik", bottom: localized("kesfet.takvim.alt"), icon: "calendar",
-                    ton: .rose)
-                ForEach(
-                    AppTab.selectable.filter {
-                        !tabs.contains($0) && $0 != .dhikr && $0 != .divineNames && $0 != .hadith
-                            && $0 != .talks && $0 != .quiz
-                    }
-                ) { tab in
-                    Button {
-                        direction.open(tab.goal, tabs: settings.tabs)
-                    } label: {
-                        label(
-                            tab.titleKey, bottom: tab.discoverSubtitle, icon: tab.icon,
-                            ton: tab.discoverTone)
-                    }
-                    .foregroundStyle(theme.colors.text)
-                }
+                    .collections, "koleksiyon.ekran", bottom: localized("ipad.entdecken.sammlungen"),
+                    icon: "folder", ton: .neutral)
             }
-            Section {
-                NavigationLink(value: Goal.collections) {
-                    Label {
-                        Text(app: "koleksiyon.ekran")
-                    } icon: {
-                        IconTile("folder", tone: .neutral)
-                    }
-                }
-                SlotView(.discoverRows)
-                NavigationLink(value: Goal.settings) {
-                    Label {
-                        Text(app: "ayarlar.baslik")
-                    } icon: {
-                        IconTile("gearshape", tone: .neutral)
-                    }
-                }
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                NavigationLink(value: Goal.settings) { Image(systemName: "gearshape") }
+                    .accessibilityLabel(localized("ayarlar.baslik"))
             }
         }
         .pageBackground()
         .navigationTitle(Text(app: "sekme.kesfet"))
+    }
+
+    /// What is opened often, as tiles; areas that already are tabs do not appear again.
+    private var tiles: [CategoryTile] {
+        let order: [AppTab] = [.duas, .dhikr, .divineNames, .hadith, .quiz]
+        let rest = AppTab.selectable.filter { !order.contains($0) && plugins.provides($0) }
+        let areas = (order + rest).filter { !tabs.contains($0) }.map {
+            CategoryTile(
+                id: $0.rawValue, title: localized(key: $0.titleName), icon: $0.icon,
+                tone: $0.discoverTone, goal: $0.goal)
+        }
+        return areas
+            + plugins.discoverTiles().map {
+                CategoryTile(
+                    id: $0.id, title: localized(key: $0.titleKey), icon: $0.icon, tone: .purple, goal: $0.goal
+                )
+            }
     }
 
     /// Search as a field, „Sor“ as a short button next to it; from `.xxLarge` stacked, otherwise
@@ -141,15 +126,15 @@ struct DiscoverScreen: View {
     )
         -> some View
     {
-        NavigationLink(value: h) { label(title, bottom: bottom, icon: icon, ton: ton) }
+        NavigationLink(value: h) { label(Text(app: title), bottom: bottom, icon: icon, ton: ton) }
     }
 
     private func label(
-        _ title: LocalizedStringKey, bottom: String, icon: String, ton: CategoryTone
+        _ title: Text, bottom: String, icon: String, ton: CategoryTone
     ) -> some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
-                Text(app: title).typography(.emphasized)
+                title.typography(.emphasized)
                 Text(verbatim: bottom).typography(.footnote).foregroundStyle(theme.colors.text2)
             }
         } icon: {
@@ -169,16 +154,6 @@ extension AppTab {
         case .quiz: .quiz
         case .duas, .quran, .qibla: .section(self)
         default: .allPrayerTimes
-        }
-    }
-
-    /// Subtitle in Keşfet so that every row is built the same way (02 B: „Dualar“ aligned).
-    var discoverSubtitle: String {
-        switch self {
-        case .duas: localized("kesfet.dualar.alt")
-        case .quran: localized("kesfet.kuran.alt")
-        case .qibla: localized("kesfet.kible.alt")
-        default: ""
         }
     }
 

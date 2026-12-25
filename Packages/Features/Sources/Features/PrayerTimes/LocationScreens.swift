@@ -11,6 +11,8 @@ struct NoLocationScreen: View {
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var open
     let searchCity: () -> Void
+    @State private var locating = false
+    @State private var locationNotFound = false
 
     var body: some View {
         ScrollView {
@@ -25,10 +27,25 @@ struct NoLocationScreen: View {
                     }
                     .buttonStyle(SecondaryButton())
                 } else {
-                    Button(localized("konum.kullan")) {
-                        Task { await model.checkLocation(settings, requested: true) }
+                    Button {
+                        Task {
+                            locating = true
+                            locationNotFound = false
+                            locationNotFound = !(await model.useCurrentLocation(settings))
+                            locating = false
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if locating { ProgressView() }
+                            Text(app: "konum.kullan")
+                        }
                     }
                     .buttonStyle(SecondaryButton())
+                    .disabled(locating)
+                    if locationNotFound {
+                        Text(app: "konum.bulunamadi").typography(.footnote).foregroundStyle(
+                            theme.colors.text2)
+                    }
                 }
                 Text(app: "konum.gizlilik").typography(.footnote).foregroundStyle(theme.colors.text2)
             }
@@ -59,7 +76,7 @@ struct LocationPickerScreen: View {
                         Task {
                             locating = true
                             locationNotFound = false
-                            let found = await model.checkLocation(settings, requested: true)
+                            let found = await model.useCurrentLocation(settings)
                             locating = false
                             if found { close() } else { locationNotFound = true }
                         }
@@ -164,3 +181,38 @@ struct KarahatScreen: View {
         .presentationDetents([.medium, .large])
     }
 }
+
+#if os(iOS)
+    /// „Arka planda güncelle“: follows the place while the app is closed. Only shown with the automatic
+    /// location; without the permission „Immer“ it says so and leads to the iOS settings.
+    struct BackgroundLocationRow: View {
+        @Environment(PrayerTimeModel.self) private var model
+        @Environment(AppSettings.self) private var settings
+        @Environment(\.theme) private var theme
+        @Environment(\.openURL) private var open
+
+        var body: some View {
+            if settings.automaticLocation, LocationMonitor.isAvailable {
+                Toggle(
+                    isOn: Binding(
+                        get: { settings.backgroundLocation },
+                        set: { model.setBackgroundLocation($0, settings: settings) })
+                ) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(app: "konum.arka_plan")
+                        Text(app: "konum.arka_plan.alt").typography(.footnote).foregroundStyle(
+                            theme.colors.text2)
+                    }
+                }
+                if model.backgroundPermissionMissing {
+                    Button {
+                        if let url = URL(string: "app-settings:") { open(url) }
+                    } label: {
+                        Text(app: "konum.arka_plan.izin").typography(.footnote)
+                            .foregroundStyle(theme.colors.warningText)
+                    }
+                }
+            }
+        }
+    }
+#endif

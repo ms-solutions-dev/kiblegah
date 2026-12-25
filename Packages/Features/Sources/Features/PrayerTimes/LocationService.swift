@@ -39,13 +39,15 @@ import PrayerTimes
 
     /// The longest a fix may take; after that the best fix seen so far counts.
     nonisolated static let fixTimeout: Duration = .seconds(15)
+    /// How long the system prompt may stay open; reading it must not use up the time for the fix.
+    nonisolated static let promptTimeout: Duration = .seconds(120)
     /// From this accuracy (meters) on there is no further waiting.
     nonisolated static let goodAccuracy = 1_000.0
 
     /// Asks for permission if needed and returns a usable location.
     ///
     /// Never waits without limit: indoors a fix under one kilometer often does not come, so after
-    /// `fixTimeout` the best one so far (up to 5 km) counts. The session belongs to the call itself,
+    /// `fixTimeout` the best one so far counts. The session belongs to the call itself,
     /// so a second call (launch and button at the same time) does not take the permission away
     /// from the first.
     func currentLocation() async -> CLLocation? {
@@ -53,31 +55,25 @@ import PrayerTimes
             let session = CLServiceSession(authorization: .whenInUse)
             defer { withExtendedLifetime(session) {} }
         #endif
-        let best = BestLocation()
-        return await withTaskGroup(of: CLLocation?.self) { group in
-            group.addTask {
-                do {
-                    for try await updated in CLLocationUpdate.liveUpdates() {
-                        if updated.authorizationDenied || updated.authorizationDeniedGlobally {
-                            return nil
-                        }
-                        guard let k = updated.location, k.horizontalAccuracy >= 0,
-                            k.horizontalAccuracy < 5000
-                        else { continue }
-                        await best.take(k)
-                        if k.horizontalAccuracy <= LocationService.goodAccuracy { return k }
-                    }
-                } catch {}
-                return await best.location
-            }
-            group.addTask {
-                try? await Task.sleep(for: LocationService.fixTimeout)
-                return await best.location
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
+        let promptEnd = ContinuousClock.now + Self.promptTimeout
+        while status == .unknown {
+            guard ContinuousClock.now < promptEnd, !Task.isCancelled else { return nil }
+            try? await Task.sleep(for: .milliseconds(250))
         }
+        guard status == .ready else { return nil }
+        let reduced = CLLocationManager().accuracyAuthorization == .reducedAccuracy
+        let best = BestLocation(reduced: reduced)
+        let good = await firstResult(within: Self.fixTimeout) { () async -> CLLocation? in
+            do {
+                for try await updated in CLLocationUpdate.liveUpdates() {
+                    if updated.authorizationDenied || updated.authorizationDeniedGlobally { return nil }
+                    if let k = updated.location, await best.take(k) { return k }
+                }
+            } catch {}
+            return nil
+        }
+        if let good { return good }
+        return await best.location
     }
 
     /// Place name, time zone and (via the service) Diyanet İlçe for a location.
@@ -93,17 +89,8 @@ import PrayerTimes
     /// often did not come, and the button kept spinning (24.11.).
     private static func placeName(_ place: CLLocation) async -> MKMapItem? {
         for _ in 0..<2 {
-            let found = await withTaskGroup(of: FoundItem.self) { group in
-                group.addTask { await reverseGeocode(place) }
-                group.addTask {
-                    try? await Task.sleep(for: nameTimeout)
-                    return FoundItem(item: nil)
-                }
-                let first = await group.next() ?? FoundItem(item: nil)
-                group.cancelAll()
-                return first
-            }
-            if let item = found.item { return item }
+            let found = await firstResult(within: nameTimeout) { await reverseGeocode(place) }
+            if let item = found?.item { return item }
         }
         return nil
     }
@@ -169,18 +156,18 @@ import PrayerTimes
 
     private func location(_ item: MKMapItem?, place: CLLocation, server: ServerSource?) async -> Location {
         let representations = item?.addressRepresentations
+        // The bundle on the device first: instant and without network. The server (possibly on a
+        // local network) may be unreachable on the road and must not hold up the choice.
+        let district = districts?.nearest(
+            latitude: place.coordinate.latitude, longitude: place.coordinate.longitude,
+            atMostMeters: Self.districtMeters)
         let name =
-            representations?.cityName ?? item?.name
+            representations?.cityName ?? item?.name ?? district?.name
             ?? String(format: "%.2f, %.2f", place.coordinate.latitude, place.coordinate.longitude)
         var k = Location(
             name: name, latitude: place.coordinate.latitude, longitude: place.coordinate.longitude,
             timeZoneIdentifier: (item?.timeZone ?? .current).identifier)
-        // The bundle on the device first: instant and without network. The server (possibly on a
-        // local network) may be unreachable on the road and must not hold up the choice.
-        k.diyanetDistrict =
-            districts?.nearest(
-                latitude: k.latitude, longitude: k.longitude, atMostMeters: Self.districtMeters)?
-            .id
+        k.diyanetDistrict = district?.id
         if k.diyanetDistrict == nil, let server, let code = representations?.region?.identifier {
             // Diyanet lists countries under their Turkish name („ALMANYA“).
             let country = Locale(identifier: "tr").localizedString(forRegionCode: code) ?? code
@@ -192,7 +179,12 @@ import PrayerTimes
 }
 
 extension Location {
-    /// Distance in meters, for the location-change notice.
+    /// Distance in meters to a GPS fix.
+    func distance(to fix: CLLocation) -> Double {
+        fix.distance(from: CLLocation(latitude: latitude, longitude: longitude))
+    }
+
+    /// Distance in meters between two places.
     func distance(_ other: Location) -> Double {
         CLLocation(latitude: latitude, longitude: longitude).distance(
             from: CLLocation(latitude: other.latitude, longitude: other.longitude))
@@ -205,11 +197,55 @@ private struct FoundItem: @unchecked Sendable {
     let item: MKMapItem?
 }
 
-/// The most accurate fix of one location request, shared between the request and the timeout.
-private actor BestLocation {
-    private(set) var location: CLLocation?
+/// The best fix of one location request, shared between the request and the timeout.
+///
+/// The system likes to start with the last known place. After a flight or a drive that is the old
+/// one, so an old fix only counts if nothing newer arrives.
+actor BestLocation {
+    /// Older fixes (seconds) are only a stopgap.
+    static let freshSeconds = 300.0
+    private let reduced: Bool
+    private var fresh: CLLocation?
+    private var stale: CLLocation?
 
-    func take(_ k: CLLocation) {
-        if location.map({ k.horizontalAccuracy < $0.horizontalAccuracy }) ?? true { location = k }
+    /// `reduced`: „Genauer Standort“ is off. iOS then only delivers areas of several kilometers,
+    /// and waiting for a better fix is pointless.
+    init(reduced: Bool) { self.reduced = reduced }
+
+    var location: CLLocation? { fresh ?? stale }
+
+    /// Remembers the fix; `true` when it is good enough to stop waiting.
+    func take(_ k: CLLocation, now: Date = .now) -> Bool {
+        guard k.horizontalAccuracy >= 0, k.horizontalAccuracy < (reduced ? 30_000 : 5_000) else {
+            return false
+        }
+        guard now.timeIntervalSince(k.timestamp) < Self.freshSeconds else {
+            if stale.map({ k.timestamp > $0.timestamp }) ?? true { stale = k }
+            return false
+        }
+        if fresh.map({ k.horizontalAccuracy < $0.horizontalAccuracy }) ?? true { fresh = k }
+        return reduced || k.horizontalAccuracy <= LocationService.goodAccuracy
     }
+}
+
+/// The result of `operation`, or `nil` once `limit` has passed.
+///
+/// A task group would wait for its children even after the limit, and an operation that ignores
+/// cancellation (system calls behind a VPN) then holds up everything. This one returns on time.
+func firstResult<T: Sendable>(
+    within limit: Duration, _ operation: @escaping @Sendable () async -> T?
+) async -> T? {
+    let (results, sink) = AsyncStream.makeStream(of: T?.self, bufferingPolicy: .bufferingOldest(1))
+    let work = Task { sink.yield(await operation()) }
+    let clock = Task {
+        try? await Task.sleep(for: limit)
+        sink.yield(nil)
+    }
+    defer {
+        work.cancel()
+        clock.cancel()
+        sink.finish()
+    }
+    for await first in results { return first }
+    return nil
 }

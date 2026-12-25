@@ -75,7 +75,9 @@ struct TodayScreen: View {
             let friday = DayTimeline(today: listDay, tomorrow: nil).isFriday
             VStack(alignment: .leading, spacing: 16) {
                 title(table, todayEntry: todayEntry, ramadan: ramadan)
-                if let suggestion = model.suggestedLocation { locationBanner(suggestion) }
+                if settings.previousLocation != nil, let place = settings.location {
+                    locationBanner(place)
+                }
                 if settings.largeAndSimple {
                     counter(status, time: time, timeline: timeline, ramadan: ramadan, tz: tz)
                 } else {
@@ -157,6 +159,10 @@ struct TodayScreen: View {
                     Image(systemName: "bell").frame(minWidth: 44, minHeight: 44)
                 }
                 .accessibilityLabel(localized("bildirim.baslik"))
+                NavigationLink(value: Goal.settings) {
+                    Image(systemName: "gearshape").frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityLabel(localized("ayarlar.baslik"))
             }
             Text(verbatim: dateLine(todayEntry, ramadan: ramadan, tz: table.location.timeZone))
                 .typography(.secondary).foregroundStyle(theme.colors.text2)
@@ -219,14 +225,14 @@ struct TodayScreen: View {
     private func locationBanner(_ k: Location) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
-                Text(app: "konum.degisti \(k.name)").typography(.emphasized)
+                Text(app: "konum.guncellendi \(k.name)").typography(.emphasized)
                 HStack {
-                    Button(localized("konum.degisti.evet")) {
-                        Task { await model.selectLocation(k, settings: settings, automatic: true) }
+                    Button(localized("konum.guncellendi.tamam")) { settings.previousLocation = nil }
+                        .buttonStyle(PrimaryButton())
+                    Button(localized("konum.guncellendi.geri_al")) {
+                        Task { await model.undoLocationChange(settings) }
                     }
-                    .buttonStyle(PrimaryButton())
-                    Button(localized("konum.degisti.hayir")) { model.dismissSuggestion() }
-                        .buttonStyle(SecondaryButton())
+                    .buttonStyle(SecondaryButton())
                 }
             }
         }

@@ -120,6 +120,7 @@ struct CollectionsScreen: View {
         .alwaysSearchable($search, prompt: localized("not.ara"))
         .pageBackground()
         .navigationTitle(localized("koleksiyon.ekran"))
+        .smallTitle()
         .alert(localized("koleksiyon.yeni"), isPresented: $newOpen) {
             TextField(localized("koleksiyon.ad"), text: $newName)
             Button(localized("koleksiyon.olustur")) {
@@ -207,22 +208,31 @@ struct ContentKeyRow: View {
         VStack(alignment: .leading, spacing: 4) {
             ContentKeyHeader(key: key).typography(.emphasized)
             if let o = summary {
+                SharedTranslationNote(shared: shared)
                 Text(verbatim: o).typography(.secondary).foregroundStyle(theme.colors.text2).lineLimit(2)
             }
         }
     }
 
+    /// Translation of the verse, for a range of its first verse.
+    private var translation: TranslationText? {
+        guard let contentProvider, let pack = activeTranslations(contentProvider, settings).first else {
+            return nil
+        }
+        return switch key {
+        case .verse: contentProvider.translation(key, pack: pack.id)
+        case .verseRange(let s, let i, _):
+            contentProvider.translation(.verse(surah: s, verse: i), pack: pack.id)
+        default: nil
+        }
+    }
+
+    private var shared: ClosedRange<Int>? { translation?.shared }
+
     private var summary: String? {
         guard let contentProvider else { return nil }
         switch key {
-        case .verse:
-            return activeTranslations(contentProvider, settings).first.flatMap {
-                contentProvider.translation(key, pack: $0.id)?.text
-            }
-        case .verseRange(let s, let i, _):
-            return activeTranslations(contentProvider, settings).first.flatMap {
-                contentProvider.translation(.verse(surah: s, verse: i), pack: $0.id)?.text
-            }
+        case .verse, .verseRange: return translation?.text
         case .dua(let sl):
             guard let d = contentProvider.duas().first(where: { $0.slug == sl }) else { return nil }
             return DuaContent.transliteration(d, contentProvider, language: transliterationLanguage(settings))

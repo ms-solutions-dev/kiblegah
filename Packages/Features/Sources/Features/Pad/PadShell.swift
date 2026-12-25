@@ -77,13 +77,18 @@ public struct PluginSidebarEntry: Identifiable {
     public let goal: Goal
     /// Second line on the tiles in Entdecken.
     public let subKey: String
+    /// In the sidebar group „Öğren“ instead of „Medien“.
+    public let learning: Bool
 
-    public init(id: String, titleKey: String, icon: String, goal: Goal, subKey: String = "") {
+    public init(
+        id: String, titleKey: String, icon: String, goal: Goal, subKey: String = "", learning: Bool = false
+    ) {
         self.id = id
         self.titleKey = titleKey
         self.icon = icon
         self.goal = goal
         self.subKey = subKey
+        self.learning = learning
     }
 }
 
@@ -125,28 +130,17 @@ struct PadShell: View {
                 areaTab(.dhikr, inBar: false)
                 areaTab(.divineNames, inBar: false)
                 areaTab(.quiz, inBar: false)
+                ForEach(plugins.sidebarEntries().filter(\.learning)) { pluginTab($0) }
             } header: {
                 Text(app: "ipad.grup.lernen")
             }
             .defaultVisibility(.hidden, for: .tabBar)
             .customizationID("ipad.lernen")
-            let entries = plugins.sidebarEntries()
+            let entries = plugins.sidebarEntries().filter { !$0.learning }
             if plugins.provides(.talks) || !entries.isEmpty {
                 TabSection {
                     if plugins.provides(.talks) { areaTab(.talks) }
-                    ForEach(entries) { entry in
-                        Tab(value: PadSelection.plugin(entry.id)) {
-                            PluginTabRoot(goal: entry.goal)
-                        } label: {
-                            Label {
-                                Text(verbatim: localized(key: entry.titleKey))
-                            } icon: {
-                                Image(systemName: entry.icon)
-                            }
-                        }
-                        .defaultVisibility(.hidden, for: .tabBar)
-                        .customizationID("ipad.\(entry.id)")
-                    }
+                    ForEach(entries) { pluginTab($0) }
                 } header: {
                     Text(app: "ipad.grup.medien")
                 }
@@ -161,7 +155,8 @@ struct PadShell: View {
             PadSidebarHeader()
         }
         .tabViewSidebarBottomBar {
-            PadSidebarFooter()
+            // Larger sizes would cover the list above (the text itself is in Bugün at any size).
+            PadSidebarFooter().dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
         .tint(theme.colors.accent)
         .onGeometryChange(for: CGSize.self, of: \.size) { window = $0 }
@@ -179,6 +174,21 @@ struct PadShell: View {
         #if os(iOS)
             .background(PadSidebarOpener())
         #endif
+    }
+
+    @TabContentBuilder<PadSelection>
+    private func pluginTab(_ entry: PluginSidebarEntry) -> some TabContent<PadSelection> {
+        Tab(value: PadSelection.plugin(entry.id)) {
+            PluginTabRoot(goal: entry.goal)
+        } label: {
+            Label {
+                Text(verbatim: localized(key: entry.titleKey))
+            } icon: {
+                Image(systemName: entry.icon)
+            }
+        }
+        .defaultVisibility(.hidden, for: .tabBar)
+        .customizationID("ipad.\(entry.id)")
     }
 
     @TabContentBuilder<PadSelection>

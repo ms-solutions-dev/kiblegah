@@ -161,6 +161,17 @@ import Testing
         #expect(await yeni.stored()?.days.count == t?.days.count)
     }
 
+    /// Switching to „Nach meinem Standort“ used to keep the Diyanet days in stock for up to 35 days.
+    @Test func changedMethodReplacesDiyanetDays() async {
+        let k = Counter(.diyanet)
+        let d = PrayerTimesStore(folder: folder(), source: k)
+        let now = Date(timeIntervalSince1970: 1_792_300_000)
+        await d.update(location: .sample, now: now)
+        k.source = .calculated
+        let t = await d.update(location: .sample, now: now, force: true, keepsDiyanet: false)
+        #expect(t?.days.allSatisfy { $0.source == .calculated } == true)
+    }
+
     /// After midnight the current time is yesterday's Yatsı; without that day it started at 0:00 (24.11.).
     @Test func afterMidnightYatsiStartsYesterday() async throws {
         let k = Counter(.calculated)

@@ -37,7 +37,7 @@ struct DivineNamesScreen: View {
                                 .foregroundStyle(
                                     theme.colors.text2
                                 )
-                                .lineLimit(e.partner == nil ? 1 : 2)
+                                .lineLimit(3)
                         }
                         Spacer()
                         Text(verbatim: e.displayArabic).typography(.arabic(size: e.partner == nil ? 22 : 18))
@@ -50,6 +50,7 @@ struct DivineNamesScreen: View {
             }
         }
         .alwaysSearchable($search, prompt: localized("esma.ara"))
+        .pageBackground()
         .navigationTitle(localized("sekme.esma"))
     }
 }
@@ -73,6 +74,7 @@ struct GuideScreen: View {
             }
             Section { Text(app: "rehber.not").typography(.footnote).foregroundStyle(theme.colors.text2) }
         }
+        .pageBackground()
         .navigationTitle(localized("rehber.baslik"))
     }
 }
@@ -184,7 +186,9 @@ struct CalendarScreen: View {
         let tz = prayerTimes.table?.location.timeZone ?? .current
         let today = Day(.now, timeZoneIdentifier: tz)
         let flat = prayerTimes.table.map { HijriDate.adjustment($0) } ?? 0
-        let l = (prayerTimes.religiousDays + ReligiousDay.calculate(year: today.year + 1, adjustment: flat))
+        let l =
+            (prayerTimes.religiousDays.filter { $0.day.year == today.year }
+            + ReligiousDay.calculate(year: today.year + 1, adjustment: flat))
             .filter { $0.day >= today }
         List {
             if l.isEmpty { Text(app: "takvim.bos").foregroundStyle(theme.colors.text2) }
@@ -209,6 +213,7 @@ struct CalendarScreen: View {
             }
             Section { Text(app: "takvim.not").typography(.footnote).foregroundStyle(theme.colors.text2) }
         }
+        .pageBackground()
         .navigationTitle(localized("takvim.baslik"))
     }
 

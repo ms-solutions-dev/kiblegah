@@ -32,6 +32,16 @@ CREATE INDEX bag_hadis ON bag(hadis);
 ATIF = re.compile(r"[\[(]\s*(?:سورة\s+)?([ء-ي\s]{2,30}?)\s*[:،,]?\s*(\d{1,3})(?:\s*[-–،,و]\s*(\d{1,3}))?\s*[\])]")
 
 
+# HadeethEnc names the wrong place for the quoted verse (looked up in the Quran text):
+# (hadith, surah, verse) as given -> (surah, verse) of the quotation.
+ATIF_DUZELTME = {
+    (3377, 48, 1): (110, 1),
+    (5952, 2, 32): (2, 224),
+    (6025, 24, 60): (24, 6),
+    (8391, 4, 29): (2, 195),
+}
+
+
 def sade(ad: str) -> str:
     s = "".join(c for c in unicodedata.normalize("NFKD", ad) if unicodedata.category(c) == "Lo")
     for a, b in (("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ٱ", "ا"), ("ى", "ي"), ("ة", "ه")):
@@ -72,7 +82,9 @@ def main() -> None:
                 s = sureler.get(sade(ad))
                 ilk_i = int(ilk)
                 son_i = int(son) if son and int(son) >= ilk_i else ilk_i
-                if s and 1 <= ilk_i <= son_i <= s[1]:
+                if s and (dogru := ATIF_DUZELTME.get((kimlik, s[0], ilk_i))):
+                    baglar.add((kimlik, dogru[0], dogru[1], dogru[1]))
+                elif s and 1 <= ilk_i <= son_i <= s[1]:
                     baglar.add((kimlik, s[0], ilk_i, son_i))
     # In some translations HadeethEnc gives the attribution line only in Arabic ("رواه مسلم");
     # in that case take the English or Turkish line of the same hadith.

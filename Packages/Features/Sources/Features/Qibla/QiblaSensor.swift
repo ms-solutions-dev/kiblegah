@@ -16,6 +16,9 @@ import Qibla
     /// Strength of the calibrated magnetic field in µT.
     private(set) var area: Double?
     private(set) var available = true
+    /// True north needs the device location; without that permission CoreMotion never delivers a direction,
+    /// and the screen kept asking for the figure eight.
+    private(set) var northMissing = false
 
     #if os(iOS)
         private let motionManager = CMMotionManager()
@@ -39,9 +42,16 @@ import Qibla
             }
             motionManager.deviceMotionUpdateInterval = 1.0 / 30
             motionManager.startDeviceMotionUpdates(using: .xTrueNorthZVertical, to: .main) {
-                [weak self] motion, _ in
-                guard let self, let motion else { return }
-                MainActor.assumeIsolated { self.isle(motion) }
+                [weak self] motion, error in
+                guard let self else { return }
+                let missing =
+                    (error as NSError?)?.code == Int(CMErrorTrueNorthNotAvailable.rawValue)
+                MainActor.assumeIsolated {
+                    if missing { self.northMissing = true }
+                    guard let motion else { return }
+                    self.northMissing = false
+                    self.isle(motion)
+                }
             }
         #else
             available = false

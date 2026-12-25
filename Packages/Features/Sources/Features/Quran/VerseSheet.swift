@@ -271,20 +271,26 @@ struct VerseSheet: View {
     /// The translations of the open pages as a list; a tap goes to that verse.
     @ViewBuilder private var pageTranslation: some View {
         if let contentProvider, let pack = activeTranslations(contentProvider, settings).first {
-            ForEach(pageVerses) { v in
+            // Verses translated together are one entry („27:20–21“), not the same text twice.
+            ForEach(sharedOnce(pageVerses, contentProvider, pack: pack.id), id: \.verse.id) { v, m in
                 Button {
                     git(v.key)
                 } label: {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(verbatim: "\(v.surah):\(v.verse)").typography(.label(size: 11))
-                            .tracking(0.9).foregroundStyle(theme.colors.label)
-                        Text(verbatim: contentProvider.translation(v.key, pack: pack.id)?.text ?? "")
+                        Text(verbatim: verseReference(v.surah, v.verse, m?.shared)).typography(
+                            .label(size: 11)
+                        )
+                        .tracking(0.9).foregroundStyle(theme.colors.label)
+                        SharedTranslationNote(shared: m?.shared)
+                        Text(verbatim: m?.text ?? "")
                             .typography(.secondary).multilineTextAlignment(.leading)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(8)
                     .background(
-                        v.index == verse.index ? theme.colors.accent.opacity(0.12) : .clear,
+                        v.index == verse.index
+                            || (v.surah == verse.surah && m?.shared?.contains(verse.verse) == true)
+                            ? theme.colors.accent.opacity(0.12) : .clear,
                         in: .rect(cornerRadius: 12)
                     )
                     .contentShape(.rect)
@@ -352,6 +358,14 @@ struct VerseSheet: View {
         return "\(name) \(verse.surah):\(verse.verse)"
     }
 
+    /// Whether a neighbour of the open verse gets its own entry in „Bağlam“.
+    private func showsInContext(_ a: ContentKey, _ shared: ClosedRange<Int>?, offset: Int) -> Bool {
+        guard let shared, case .verse(let s, let n) = a else { return true }
+        if s == verse.surah, shared.contains(verse.verse) { return false }
+        // Before the verse the later neighbour stands for the pair, after it the earlier one.
+        return offset != -2 && offset != 2 || !shared.contains(offset < 0 ? n + 1 : n - 1)
+    }
+
     @ViewBuilder private var translation: some View {
         if let contentProvider {
             ForEach(activeTranslations(contentProvider, settings)) { m in
@@ -359,6 +373,7 @@ struct VerseSheet: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(verbatim: m.title).typography(.footnote).textCase(.uppercase).foregroundStyle(
                             theme.colors.label)
+                        SharedTranslationNote(shared: text.shared)
                         Text(verbatim: text.markedText).typography(.body)
                         TranslationFootnotes(notes: text.footnotes).padding(.top, 2)
                     }
@@ -371,14 +386,17 @@ struct VerseSheet: View {
                         n in
                         if let a = contentProvider.key(index: n), case .verse(let su, let number) = a,
                             let m = activeTranslations(contentProvider, settings).first,
-                            let t = contentProvider.translation(a, pack: m.id)
+                            let t = contentProvider.translation(a, pack: m.id),
+                            // A text shared with the open verse stands above already; one shared by
+                            // both neighbours appears once.
+                            showsInContext(a, t.shared, offset: n - verse.index)
                         {
                             Button {
                                 git(a)
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(verbatim: "\(su):\(number)").typography(.footnote).foregroundStyle(
-                                        theme.colors.label)
+                                    Text(verbatim: verseReference(su, number, t.shared)).typography(.footnote)
+                                        .foregroundStyle(theme.colors.label)
                                     Text(verbatim: t.text).typography(.secondary).foregroundStyle(
                                         theme.colors.text2
                                     )
@@ -634,22 +652,23 @@ struct VerseSheet: View {
     /// 9:16 card with style choice; „Yalnız metin“ in the sheet replaces the old text link.
     private var shareCard: ShareCard {
         let translation = contentProvider.flatMap { b in activeTranslations(b, settings).first }
-        let text =
-            translation.flatMap { m in contentProvider?.translation(verse.key, pack: m.id)?.text } ?? ""
+        let m = translation.flatMap { m in contentProvider?.translation(verse.key, pack: m.id) }
         guard case .verse(let s, let n) = verse.key else {
-            return .verse(arabic: verse.text, translation: text, source: title, surah: 1, verse: 1)
+            return .verse(arabic: verse.text, translation: m?.text ?? "", source: title, surah: 1, verse: 1)
         }
         return .verse(
-            arabic: verse.text, translation: text, source: "\(title) · \(translation?.title ?? "")", surah: s,
-            verse: n)
+            arabic: verse.text, translation: m?.text ?? "",
+            source: "\(title) · \(translationSource(translation?.title ?? "", m?.shared))", surah: s, verse: n
+        )
     }
 
     /// Text with source: Arabic, translation with name, location, app.
     private var shareText: String {
         guard let contentProvider else { return verse.text }
         let translation = activeTranslations(contentProvider, settings).first
-        let text = translation.flatMap { contentProvider.translation(verse.key, pack: $0.id)?.text } ?? ""
-        return "\(verse.text)\n\n\(text)\n— \(title) · \(translation?.title ?? "") · Kıblegâh"
+        let m = translation.flatMap { contentProvider.translation(verse.key, pack: $0.id) }
+        let source = translationSource(translation?.title ?? "", m?.shared)
+        return "\(verse.text)\n\n\(m?.text ?? "")\n— \(title) · \(source) · Kıblegâh"
     }
 }
 

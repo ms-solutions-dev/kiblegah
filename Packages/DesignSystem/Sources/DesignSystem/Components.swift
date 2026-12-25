@@ -102,6 +102,8 @@ public struct PrimaryButton: ButtonStyle {
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .typography(.emphasized)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 14).padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 50)
             .foregroundStyle(theme.colors.onAccent)
             .background(theme.colors.accent, in: .rect(cornerRadius: 16))
@@ -118,6 +120,8 @@ public struct SecondaryButton: ButtonStyle {
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .typography(.emphasized)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 14).padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 50)
             .foregroundStyle(theme.colors.text)
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(theme.colors.control, lineWidth: 1.5))

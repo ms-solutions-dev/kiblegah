@@ -184,7 +184,7 @@ struct OnboardingScreen: View {
             Button(localized("konum.kullan")) {
                 Task {
                     settings.automaticLocation = true
-                    await prayerTimes.checkLocation(settings)
+                    await prayerTimes.useCurrentLocation(settings)
                     step = .notification
                 }
             }
@@ -205,7 +205,7 @@ struct OnboardingScreen: View {
             Button(localized("bildirim.izin_ver")) {
                 Task {
                     await prayerTimes.notification.requestPermission()
-                    await prayerTimes.notification.schedule(table: prayerTimes.table, settings: settings)
+                    await prayerTimes.settingsChanged(settings)
                     step = .mushaf
                 }
             }

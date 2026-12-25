@@ -44,6 +44,25 @@ struct ContentProviderTests {
 
     var contentProvider: PackRegistry { Self.contentProvider }
 
+    /// Further translations must not displace the default one of a language.
+    @Test func defaultTranslationStaysFirst() {
+        #expect(contentProvider.translations(language: "de").first?.id == "meal-de-bubenheim")
+        #expect(contentProvider.translations(language: "en").first?.id == "meal-en-saheeh")
+        #expect(
+            ["meal-tr-ozek", "meal-tr-ozek"].contains(
+                contentProvider.translations(language: "tr").first?.id))
+        #expect(contentProvider.translations(language: "de").contains { $0.id == "meal-de-rowwad" })
+    }
+
+    @Test func libraryPerLanguage() {
+        for language in ["tr", "de", "en"] {
+            let books = contentProvider.library(language: language)
+            #expect(books.count > 25)
+            #expect(Set(books.map(\.id)).count == books.count)
+            #expect(books.allSatisfy { !$0.title.isEmpty && $0.url.scheme == "https" })
+        }
+    }
+
     /// Word search of the Esmâ page: ending, article and prefixes don't matter, short vowels do
     /// (مَلِك ≠ مُلْك), basmala prefix doesn't count.
     @Test func versesContainingWord() {
@@ -232,7 +251,12 @@ struct ContentProviderTests {
         #expect(contentProvider.search("x", preferred: [], limit: 10).isEmpty)
     }
 
-    @Test func tafsirWithFallback() {
+    /// Without the English edition, which the source withdrew, only Turkish has a tafsir.
+    @Test(
+        .enabled(
+            if: contentProvider.packs.contains { $0.id == "tefsir-en-muhtasar" },
+            "English tafsir pack missing"))
+    func tafsirWithFallback() {
         #expect(
             contentProvider.tafsir(.verse(surah: 2, verse: 255), language: "tr").first?.pack
                 == "tefsir-tr-muhtasar")

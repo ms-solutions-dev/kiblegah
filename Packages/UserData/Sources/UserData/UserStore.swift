@@ -13,6 +13,9 @@ import SwiftData
         self.container = container
     }
 
+    /// Only in memory: the file could not be opened, and everything written is gone at the end.
+    public var isTransient: Bool { container.configurations.contains(where: \.isStoredInMemoryOnly) }
+
     private func save() {
         try? context.save()
         version += 1
@@ -228,13 +231,16 @@ extension UserStore {
 
     /// Goal of a reading position, without creating anything (for views).
     public func goal(_ identifier: String) -> ReadingGoal? {
-        let d = FetchDescriptor<Hatim>(predicate: #Predicate { $0.kimlik == identifier })
+        // iCloud can bring a second default khatm from another device: always the same one, the oldest.
+        let d = FetchDescriptor<Hatim>(
+            predicate: #Predicate { $0.kimlik == identifier }, sortBy: [SortDescriptor(\.baslangic)])
         return (try? container.mainContext.fetch(d).first)?.goal
     }
 
     /// The entry of a reading position; for the default khatm it is created on demand.
     public func khatm(_ identifier: String) -> Hatim? {
-        let d = FetchDescriptor<Hatim>(predicate: #Predicate { $0.kimlik == identifier })
+        let d = FetchDescriptor<Hatim>(
+            predicate: #Predicate { $0.kimlik == identifier }, sortBy: [SortDescriptor(\.baslangic)])
         if let h = try? container.mainContext.fetch(d).first { return h }
         guard identifier.isEmpty else { return nil }
         let h = Hatim(kimlik: "", ad: "")

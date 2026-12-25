@@ -43,6 +43,16 @@ struct ReaderScreen: View {
     @State private var goOpen = false
     private var enabled: ContentKey { pendingJump ?? start }
     @State private var visible: Int?
+    /// The verse a jump asked for, held until the user scrolls. The list only estimates the heights of verses
+    /// it has not built yet, and word meanings arrive later and make rows taller: the reader then stood
+    /// a few verses off, or at the beginning of the surah.
+    @State private var target: Int?
+    @State private var landing: Landing?
+
+    private struct Landing: Equatable {
+        let index: Int
+        let id = UUID()
+    }
     /// When this reader first appeared (for ``QuranPosition``).
     @State private var firstLaunch: Date?
     /// The verse in the open verse sheet: highlighted, and the list follows it into other surahs too ().
@@ -61,6 +71,7 @@ struct ReaderScreen: View {
     @State private var launch = Date.now
     /// Word meanings per surah → verse (in a juz several surahs are in one list).
     @State private var wordMeanings: [Int: [Int: [WordMeaning]]] = [:]
+    @State private var wordMeaningLanguage = ""
     /// Height of the bar above the text, for the gradient below it.
     @State private var topInset: CGFloat = 0
     /// Measured width of the page capsule; ``kafa(translations:)`` keeps it free on the right.
@@ -112,52 +123,70 @@ struct ReaderScreen: View {
                 juzNumber.map { contentProvider.verses(.juz($0)) }
                 ?? contentProvider.verses(.surah(surah.number))
             let translations = activeTranslations(contentProvider, settings)
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    if pad == nil || settings.wordByWord { kafa(translations: translations) }
-                    if juzNumber == nil {
-                        SurahHeader(surah: surah, bandOnly: pad != nil)
-                        basmala(surah, contentProvider)
-                    }
-                    ForEach(verses) { a in
-                        if juzNumber != nil, a.verse == 1, let s = contentProvider.surah(a.surah) {
-                            SurahHeader(surah: s)
-                            basmala(s, contentProvider)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        if pad == nil || settings.wordByWord { kafa(translations: translations) }
+                        if juzNumber == nil {
+                            SurahHeader(surah: surah, bandOnly: pad != nil)
+                            basmala(surah, contentProvider)
                         }
-                        // Juz 1-29 usually begin in the middle of a surah: then only one line, no header band.
-                        if juzNumber != nil, a.verse > 1, a.id == verses.first?.id,
-                            let s = contentProvider.surah(a.surah)
-                        {
-                            Text(app: "kuran.cuz.devam \(s.name(language: translationLanguage())) \(a.verse)")
+                        ForEach(verses) { a in
+                            if juzNumber != nil, a.verse == 1, let s = contentProvider.surah(a.surah) {
+                                SurahHeader(surah: s)
+                                basmala(s, contentProvider)
+                            }
+                            // Juz 1-29 usually begin in the middle of a surah: then only one line, no header band.
+                            if juzNumber != nil, a.verse > 1, a.id == verses.first?.id,
+                                let s = contentProvider.surah(a.surah)
+                            {
+                                Text(
+                                    app:
+                                        "kuran.cuz.devam \(s.name(language: translationLanguage())) \(a.verse)"
+                                )
                                 .typography(.footnote).foregroundStyle(theme.colors.label)
                                 .frame(maxWidth: .infinity).padding(.vertical, 10)
-                        }
-                        VerseCell(
-                            verse: a, translations: translations,
-                            wordMeanings: wordMeanings[a.surah]?[a.verse]
-                        )
-                        .padding(.horizontal, pad == nil ? 0 : 20)
-                        .background { rowBackground(a) }
-                        .overlay(alignment: .leading) {
-                            if pad == nil, isPlaying(a) || light == a.index {
-                                Rectangle().fill(theme.colors.accent).frame(width: 4).offset(x: -10)
                             }
+                            VerseCell(
+                                verse: a, translations: translations,
+                                wordMeanings: wordMeanings[a.surah]?[a.verse]
+                            )
+                            .padding(.horizontal, pad == nil ? 0 : 20)
+                            // Lines of 130 characters are hard to follow on the wide iPad.
+                            .frame(maxWidth: pad == nil ? .infinity : 900)
+                            .frame(maxWidth: .infinity)
+                            .background { rowBackground(a) }
+                            .overlay(alignment: .leading) {
+                                if pad == nil, isPlaying(a) || light == a.index {
+                                    Rectangle().fill(theme.colors.accent).frame(width: 4).offset(x: -10)
+                                }
+                            }
+                            .id(a.index)
+                            .contentShape(.rect)
+                            .onTapGesture { select(a) }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityAction(named: localized("kuran.ayet.islemler")) { select(a) }
+                            if pad == nil { Divider().overlay(theme.colors.line) }
                         }
-                        .id(a.index)
-                        .contentShape(.rect)
-                        .onTapGesture { select(a) }
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityAction(named: localized("kuran.ayet.islemler")) { select(a) }
-                        if pad == nil { Divider().overlay(theme.colors.line) }
+                    }
+                    .scrollTargetLayout()
+                    .padding(.horizontal, pad == nil ? 16 : 12)
+                }
+                .contentMargins(.bottom, pad == nil ? 0 : 90, for: .scrollContent)
+                .scrollPosition(id: $visible, anchor: .top)
+                // Each pass builds the rows around the target, so the next one starts from real heights.
+                .task(id: landing) {
+                    guard let landing else { return }
+                    for pause in [0, 80, 250, 600, 1200] {
+                        try? await Task.sleep(for: .milliseconds(pause))
+                        guard !Task.isCancelled, target == landing.index else { return }
+                        proxy.scrollTo(landing.index, anchor: .top)
                     }
                 }
-                .scrollTargetLayout()
-                .padding(.horizontal, pad == nil ? 16 : 12)
             }
-            .contentMargins(.bottom, pad == nil ? 0 : 90, for: .scrollContent)
-            .scrollPosition(id: $visible, anchor: .top)
             // Scrolled manually (not our scrolling along): following paused, no surah change either.
             .onScrollPhaseChange { _, y in
+                if y == .interacting { target = nil }
                 if y == .interacting, player.isActive { withAnimation { following = false } }
             }
             .overlay(alignment: .bottomTrailing) {
@@ -267,14 +296,14 @@ struct ReaderScreen: View {
                         // Swiped: the list runs along under the sheet, past the end of the surah ().
                         light = y.index
                         if verses.contains(where: { $0.index == y.index }) {
-                            withAnimation { visible = y.index }
+                            jump(to: y.index)
                         } else if let b = self.contentProvider {
                             skipTo(y.key, b)
                         }
                     },
                     readInContext: { goal in
                         if goal.surah == surah.number || verses.contains(where: { $0.index == goal.index }) {
-                            withAnimation { visible = goal.index }
+                            jump(to: goal.index)
                         } else {
                             direction.open(.verse(goal.key), tabs: settings.tabs)
                         }
@@ -294,7 +323,7 @@ struct ReaderScreen: View {
                     return
                 }
                 firstLaunch = .now
-                if case .verse(_, let n) = start, n > 1 { visible = surah.firstIndex + n - 1 }
+                if case .verse(_, let n) = start, n > 1 { jump(to: surah.firstIndex + n - 1) }
                 #if DEBUG
                     // Screen test without tapping: `-ayetReiter tafsir` opens the sheet of the start verse.
                     if UserDefaults.standard.string(forKey: "ayetReiter") != nil,
@@ -311,12 +340,14 @@ struct ReaderScreen: View {
                 guard let k else { return }
                 pad?.jump.wrappedValue = nil
                 if case .verse(let s, let n) = k, let su = contentProvider.surah(s), s == surah.number {
-                    withAnimation { visible = su.firstIndex + n - 1 }
+                    jump(to: su.firstIndex + n - 1)
                 } else {
                     skipTo(k, contentProvider)
                 }
             }
             .onChange(of: visible) { _, yeni in
+                // On the way to a target the list reports verses it only passes: not a reading position.
+                if let target, yeni != target { return }
                 pad?.visible.wrappedValue = yeni
                 guard let yeni, let k = contentProvider.key(index: yeni) else { return }
                 QuranPosition.shared.save(yeni, .scrollProxy)
@@ -330,15 +361,26 @@ struct ReaderScreen: View {
                     "\(juzNumber.map { "c\($0)" } ?? "\(surah.number)")-\(settings.wordByWord)-\(wordLanguage(contentProvider, settings))"
             ) {
                 guard settings.wordByWord else {
+                    let shrinks = !wordMeanings.isEmpty
                     wordMeanings = [:]
+                    if shrinks, let held = target ?? visible { landing = Landing(index: held); target = held }
                     return
                 }
                 let language = wordLanguage(contentProvider, settings)
                 var surahs: [Int] = []
                 for a in verses where surahs.last != a.surah { surahs.append(a.surah) }
-                for s in surahs where wordMeanings[s] == nil {
-                    if let k = await wordByWord?.surah(s, language: language) { wordMeanings[s] = k }
+                if wordMeaningLanguage != language {
+                    // Another language: the old words must not stay under the new source.
+                    wordMeanings = [:]
+                    wordMeaningLanguage = language
                 }
+                for s in surahs where wordMeanings[s] == nil {
+                    let k = await wordByWord?.surah(s, language: language)
+                    guard !Task.isCancelled, wordMeaningLanguage == language else { return }
+                    if let k { wordMeanings[s] = k }
+                }
+                // The rows just became taller: back to the verse that was on top.
+                if let held = target ?? visible { landing = Landing(index: held); target = held }
             }
             .onDisappear { save() }
         } else {
@@ -420,6 +462,7 @@ struct ReaderScreen: View {
             guard !s.basmala, let su = contentProvider.surah(s.surah),
                 verses.contains(where: { $0.surah == s.surah && $0.verse == s.verse })
             else { return }
+            target = nil
             withAnimation { visible = su.firstIndex + s.verse - 1 }
             return
         }
@@ -429,10 +472,12 @@ struct ReaderScreen: View {
             followedSurah = yeni.number
             let goal = yeni.firstIndex + (s.basmala ? 0 : s.verse - 1)
             // Scroll only after the rebuild with the new surah, otherwise the target ID is missing.
+            target = nil
             Task { @MainActor in withAnimation { visible = goal } }
             return
         }
         guard !s.basmala else { return }
+        target = nil
         withAnimation { visible = surah.firstIndex + s.verse - 1 }
     }
 
@@ -460,7 +505,12 @@ struct ReaderScreen: View {
             Button {
                 audioStore.download(k, surah: surah.number, verseCount: surah.verseCount)
             } label: {
-                Label(localized("kuran.ses.indir"), systemImage: "arrow.down.circle")
+                if audioStore.hasFailed(k, surah: surah.number) {
+                    Label(
+                        localized("kuran.ses.indirilemedi"), systemImage: "exclamationmark.arrow.circlepath")
+                } else {
+                    Label(localized("kuran.ses.indir"), systemImage: "arrow.down.circle")
+                }
             }
         }
     }
@@ -484,6 +534,15 @@ struct ReaderScreen: View {
             .animation(.default, value: page)
     }
 
+    /// Brings a verse to the top and keeps it there. Only a step to a neighbour is animated: across a long
+    /// surah the animation flew through verses that were never meant.
+    private func jump(to index: Int) {
+        let near = visible.map { abs($0 - index) <= 2 } ?? false
+        target = index
+        if near { withAnimation { visible = index } } else { visible = index }
+        landing = Landing(index: index)
+    }
+
     /// Jump from the title page: juz opens the juz list, otherwise the surah of the target; then scroll to the verse.
     private func skipTo(_ goal: ContentKey, _ contentProvider: any ContentProvider) {
         save()
@@ -492,11 +551,11 @@ struct ReaderScreen: View {
         case .juz(let n):
             pendingJump = .juz(n)
             let first = contentProvider.juz(n)?.firstIndex
-            Task { @MainActor in visible = first }
+            Task { @MainActor in if let first { jump(to: first) } }
         case .verse(let s, let a):
             pendingJump = .verse(surah: s, verse: a)
             let index = contentProvider.surah(s).map { $0.firstIndex + a - 1 }
-            Task { @MainActor in withAnimation { visible = index } }
+            Task { @MainActor in if let index { jump(to: index) } }
         default:
             break
         }
@@ -597,9 +656,12 @@ struct VerseCell: View {
                                 .foregroundStyle(
                                     theme.colors.label)
                         }
-                        Text(verbatim: text.markedText).font(
-                            .custom("Plus Jakarta Sans", size: settings.translationSize, relativeTo: .body))
-                        TranslationFootnotes(notes: text.footnotes).padding(.top, 4)
+                        ListedTranslation(verse: verse.verse, shared: text.shared) {
+                            Text(verbatim: text.markedText).font(
+                                .custom(
+                                    "Plus Jakarta Sans", size: settings.translationSize, relativeTo: .body))
+                            TranslationFootnotes(notes: text.footnotes).padding(.top, 4)
+                        }
                     }
                 }
             }

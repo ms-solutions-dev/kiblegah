@@ -135,15 +135,17 @@ struct QiblaScreen: View {
         let degreeRing = settings.compassStyle == .degreeRing
         ScrollView {
             VStack(spacing: 18) {
-                if degreeRing && sensor.available {
+                if degreeRing && sensor.available && !sensor.northMissing {
                     angleTitle(location, qibla: qibla)
                 } else {
                     Text(verbatim: infoLine(location, qibla: qibla))
                         .typography(.secondary).foregroundStyle(theme.colors.text2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if !sensor.available {
-                    Hint(.warning) { Text(app: "kible.sensor_yok") }
+                if !sensor.available || sensor.northMissing {
+                    Hint(.warning) {
+                        Text(app: sensor.northMissing ? "kible.kuzey_yok" : "kible.sensor_yok")
+                    }
                     SunQibla(location: location, qibla: qibla)
                 } else {
                     switch status {

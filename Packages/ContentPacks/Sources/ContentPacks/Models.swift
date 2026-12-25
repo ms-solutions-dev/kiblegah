@@ -1,4 +1,5 @@
 import Core
+import Foundation
 
 public struct Surah: Sendable, Hashable, Identifiable {
     public enum RevelationPlace: String, Sendable { case meccan = "mekki", medinan = "medeni" }
@@ -77,8 +78,13 @@ public struct TranslationText: Sendable, Hashable {
     public let markedText: String
     /// The notes in the order of their markers in the text.
     public let footnotes: [Footnote]
+    /// The verses this text translates **together** (old Diyanet translation: 27:20–21 is one sentence);
+    /// `nil` when it belongs to its verse alone. The text stands at every verse of the range, so whoever
+    /// shows it names the range (or shows it only once).
+    public let shared: ClosedRange<Int>?
 
-    public init(pack: String, rawText: String, footnote: String?) {
+    public init(pack: String, rawText: String, footnote: String?, shared: ClosedRange<Int>? = nil) {
+        self.shared = shared
         self.pack = pack
         self.rawText = rawText
         self.footnote = footnote
@@ -277,6 +283,8 @@ public struct SearchResult: Sendable, Hashable, Identifiable {
     public let pack: String
     /// The original text (translation, Okunuş, Esma meaning …) for display.
     public let text: String
+    /// ``TranslationText/shared`` of a translation hit; `key` is then the first matching verse.
+    public var shared: ClosedRange<Int>? = nil
 
     public var id: String { "\(key.text)|\(pack)|\(kind.rawValue)" }
 }
@@ -306,6 +314,18 @@ public struct Hadith: Sendable, Hashable, Identifiable {
 
     public var id: Int { identifier }
     public var key: ContentKey { .hadith(collection: "hadeethenc", number: identifier) }
+}
+
+/// A free book from IslamHouse.com: the pack only lists it, the PDF is loaded when it is opened.
+public struct LibraryBook: Sendable, Hashable, Identifiable {
+    public let id: Int
+    /// „dua“, „namaz“ … (`kitaplik.json`).
+    public let topic: String
+    public let title: String
+    public let author: String?
+    public let publisher: String?
+    public let url: URL
+    public let bytes: Int64
 }
 
 public struct HadithCategory: Sendable, Hashable, Identifiable {

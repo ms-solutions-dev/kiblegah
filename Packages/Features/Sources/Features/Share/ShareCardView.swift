@@ -32,7 +32,7 @@ struct ShareCardView: View {
                     card: card, showPlace: selection.showPlace, text: textColor, secondary: secondaryColor)
             } else {
                 Spacer(minLength: 8)
-                cardBody
+                fittedBody
                     .padding(selection.style == .sky ? 18 : 0)
                     .background(
                         selection.style == .sky ? SkyPhase.scrim : .clear, in: .rect(cornerRadius: 18))
@@ -76,29 +76,47 @@ struct ShareCardView: View {
         }
     }
 
-    private var cardBody: some View {
+    /// The largest size at which the whole text fits: a verse never leaves the app cut off (2:282 is a
+    /// full page). The steps are fine so that ordinary verses stay as large as before.
+    private var fittedBody: some View {
+        ViewThatFits(in: .vertical) {
+            cardBody(1)
+            cardBody(0.88)
+            cardBody(0.77)
+            cardBody(0.67)
+            cardBody(0.58)
+            cardBody(0.5)
+            cardBody(0.43)
+            cardBody(0.37)
+            cardBody(0.32)
+        }
+    }
+
+    private func cardBody(_ scale: CGFloat) -> some View {
         let hasMeaning = selection.showMeaning || !card.meaningHideable
-        return VStack(spacing: 14) {
+        return VStack(spacing: 14 * scale) {
             if !card.arabic.isEmpty {
                 Text(verbatim: card.arabic)
-                    .font(.custom(Typography.arabicFontName, fixedSize: card.kind == .divineName ? 64 : 30))
-                    .lineSpacing(6)
+                    .font(
+                        .custom(
+                            Typography.arabicFontName, fixedSize: (card.kind == .divineName ? 64 : 30) * scale
+                        )
+                    )
+                    .lineSpacing(6 * scale)
                     .multilineTextAlignment(.center)
-                    .minimumScaleFactor(0.45)
-                    .lineLimit(card.kind == .divineName ? 2 : 9)
+                    .fixedSize(horizontal: false, vertical: true)
                     .environment(\.layoutDirection, .rightToLeft)
             }
             if !card.title.isEmpty {
-                Text(verbatim: card.title).font(.custom("Fraunces", fixedSize: 24).weight(.semibold))
+                Text(verbatim: card.title).font(.custom("Fraunces", fixedSize: 24 * scale).weight(.semibold))
                     .multilineTextAlignment(.center)
             }
             if hasMeaning && !card.meaning.isEmpty {
                 Text(verbatim: card.meaning)
-                    .font(.custom("Plus Jakarta Sans", fixedSize: 16).weight(.semibold))
-                    .lineSpacing(3)
+                    .font(.custom("Plus Jakarta Sans", fixedSize: 16 * scale).weight(.semibold))
+                    .lineSpacing(3 * scale)
                     .multilineTextAlignment(.center)
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(14)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Text(verbatim: card.source)
                 .font(.custom("Plus Jakarta Sans", fixedSize: 12))

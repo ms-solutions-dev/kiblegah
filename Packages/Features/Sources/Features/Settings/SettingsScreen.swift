@@ -75,6 +75,9 @@ struct SettingsScreen: View {
                 Section {
                     NavigationLink(value: Goal.notifications) { Text(app: "bildirim.baslik") }
                     locationRow
+                    #if os(iOS)
+                        BackgroundLocationRow()
+                    #endif
                     methodPickers
                 } header: {
                     Text(app: "ayar.bolum.vakitler")
@@ -83,7 +86,12 @@ struct SettingsScreen: View {
                 }
             }
             if section == .location {
-                Section { locationRow }
+                Section {
+                    locationRow
+                    #if os(iOS)
+                        BackgroundLocationRow()
+                    #endif
+                }
             }
             if section == .calculation {
                 Section {
@@ -113,7 +121,14 @@ struct SettingsScreen: View {
                     Button {
                         readingOpen = true
                     } label: {
-                        Text(app: "kuran.okuma_ayarlari")
+                        // Opens a sheet, but leads on like its neighbours: same arrow.
+                        HStack {
+                            Text(app: "kuran.okuma_ayarlari").foregroundStyle(theme.colors.text)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary).accessibilityHidden(true)
+                        }
+                        .contentShape(.rect)
                     }
                     NavigationLink(value: Goal.storage) { Text(app: "depolama.baslik") }
                     NavigationLink(value: Goal.quizSettings) { Text(app: "sekme.quiz") }
@@ -173,7 +188,7 @@ struct SettingsScreen: View {
         .sheet(isPresented: $readingOpen) { ReadingSettings() }
         .onAppear { if icloudInitial == nil { icloudInitial = settings.iCloud } }
         .onChange(of: settings.karahatMinutes) { _, _ in
-            Task { await prayerTimes.notification.schedule(table: prayerTimes.table, settings: settings) }
+            Task { await prayerTimes.settingsChanged(settings) }
         }
     }
 
@@ -297,7 +312,9 @@ struct PrivacyScreen: View {
         List {
             ForEach(
                 [
-                    "gizlilik.reklam", "gizlilik.konum", "gizlilik.harita", "gizlilik.ses",
+                    "gizlilik.reklam", "gizlilik.konum", "gizlilik.konum_arka",
+                    "gizlilik.harita", "gizlilik.ses",
+                    "gizlilik.islamhouse",
                     "gizlilik.icloud", "gizlilik.bildirim",
                 ], id: \.self
             ) { k in

@@ -192,14 +192,14 @@ struct PadTodayScreen: View {
         timeline: DayTimeline, table: PrayerTimeTable, today: Day, time: Date, night: Bool, tz: TimeZone,
         day: DailyPrayerTimes
     ) -> some View {
-        if let suggestion = model.suggestedLocation {
-            PadBanner(symbol: "mappin.and.ellipse", text: localized("konum.degisti \(suggestion.name)")) {
-                Button(localized("konum.degisti.evet")) {
-                    Task { await model.selectLocation(suggestion, settings: settings, automatic: true) }
+        if settings.previousLocation != nil, let place = settings.location {
+            PadBanner(symbol: "mappin.and.ellipse", text: localized("konum.guncellendi \(place.name)")) {
+                Button(localized("konum.guncellendi.tamam")) { settings.previousLocation = nil }
+                    .buttonStyle(PadPillButton(filled: true))
+                Button(localized("konum.guncellendi.geri_al")) {
+                    Task { await model.undoLocationChange(settings) }
                 }
-                .buttonStyle(PadPillButton(filled: true))
-                Button(localized("konum.degisti.hayir")) { model.dismissSuggestion() }
-                    .buttonStyle(PadPillButton(filled: false))
+                .buttonStyle(PadPillButton(filled: false))
             }
         }
         if timeline.isFriday, !settings.largeAndSimple {
@@ -576,8 +576,7 @@ struct PadTodayCards: View {
     /// Below the first screen: daily points, reading week, all times and source. Nothing is lost from the iPhone.
     @ViewBuilder
     private var lowerFunctions: some View {
-        TodayCardsPoints(page: $page)
-        WeekReading(reading: store.weeklyReading())
+        WeekCard(page: $page, points: store.dailyPoints(), reading: store.weeklyReading())
         if let table = model.table,
             let entry = table.day(Day(.now, timeZoneIdentifier: table.location.timeZone))
         {
@@ -629,28 +628,25 @@ struct PadVerseOfTheDay: View {
     let tall: Bool
 
     var body: some View {
-        let a = VerseOfTheDay.key(day)
-        if let contentProvider, case .verse(let s, let n) = a, let surah = contentProvider.surah(s),
-            let verse = contentProvider.verse(a)
+        if let contentProvider,
+            let v = VerseOfTheDay(
+                day, contentProvider, pack: activeTranslations(contentProvider, settings).first)
         {
-            let pack = contentProvider.translations(language: translationLanguage()).first
-            let translation = pack.flatMap { contentProvider.translation(a, pack: $0.id) }?.text ?? ""
-            let surahName = surah.name(language: translationLanguage())
             VStack(alignment: .leading, spacing: 4) {
                 Button {
-                    direction.open(.verse(a), tabs: settings.tabs)
+                    direction.open(.verse(v.key), tabs: settings.tabs)
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: verse.text)
+                        Text(verbatim: v.arabic)
                             .typography(
-                                .arabic(size: verse.text.count > 120 ? (tall ? 28 : 23) : (tall ? 34 : 28))
+                                .arabic(size: v.arabic.count > 120 ? (tall ? 28 : 23) : (tall ? 34 : 28))
                             )
                             .foregroundStyle(theme.colors.text)
                             .multilineTextAlignment(.trailing)
                             // Quran text is never cut off with an ellipsis.
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .trailing)
-                        Text(verbatim: translation).typography(.secondary).fontWeight(.medium)
+                        Text(verbatim: v.translation).typography(.secondary).fontWeight(.medium)
                             .foregroundStyle(theme.colors.text2)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
@@ -660,14 +656,12 @@ struct PadVerseOfTheDay: View {
                 .buttonStyle(.plain)
                 .accessibilityHint(localized("bugun.ayet.ac"))
                 HStack {
-                    Text(verbatim: "\(surahName) \(s):\(n)").typography(.footnote).foregroundStyle(
-                        theme.colors.text2)
+                    Text(verbatim: v.source).typography(.footnote).foregroundStyle(theme.colors.text2)
                     Spacer(minLength: 8)
                     ShareButton(
                         .verse(
-                            arabic: verse.text, translation: translation,
-                            source: "\(surahName) \(s):\(n) · \(pack?.title ?? "")",
-                            surah: s, verse: n, parent: localized("gunun_ayeti \(surahName) \(n)"))
+                            arabic: v.arabic, translation: v.translation, source: v.source,
+                            surah: v.surah, verse: v.verse, parent: v.heading)
                     )
                     .frame(minWidth: 44, minHeight: 44)
                 }
@@ -817,6 +811,8 @@ struct PadNoLocation: View {
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var open
     let searchCity: () -> Void
+    @State private var locating = false
+    @State private var locationNotFound = false
 
     var body: some View {
         ScrollView {
@@ -836,13 +832,27 @@ struct PadNoLocation: View {
                         }
                         .buttonStyle(PadPillButton(filled: true))
                     } else {
-                        Button(localized("konum.kullan")) {
-                            Task { await model.checkLocation(settings) }
+                        Button {
+                            Task {
+                                locating = true
+                                locationNotFound = false
+                                locationNotFound = !(await model.useCurrentLocation(settings))
+                                locating = false
+                            }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if locating { ProgressView() }
+                                Text(app: "konum.kullan")
+                            }
                         }
                         .buttonStyle(PadPillButton(filled: true))
+                        .disabled(locating)
                     }
                     Button(localized("konum.sehir_ara"), action: searchCity)
                         .buttonStyle(PadPillButton(filled: false))
+                }
+                if locationNotFound {
+                    Text(app: "konum.bulunamadi").typography(.footnote).foregroundStyle(theme.colors.text2)
                 }
                 Text(app: "konum.gizlilik").typography(.footnote).foregroundStyle(theme.colors.text2)
             }

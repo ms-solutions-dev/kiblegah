@@ -40,15 +40,14 @@ public enum DuaContent {
     /// two verses together, the same text stands at both (Diyanet 10:85–86); then only once.
     public static func translation(_ d: Dua, _ contentProvider: any ContentProvider, pack: String) -> String?
     {
-        var l: [String] = []
-        for a in d.first...d.end {
-            if let m = contentProvider.translation(.verse(surah: d.surah, verse: a), pack: pack)?.text,
-                m != l.last
-            {
-                l.append(m)
-            }
-        }
-        return l.isEmpty ? nil : l.joined(separator: " ")
+        contentProvider.joinedTranslation(surah: d.surah, verses: d.first...d.end, pack: pack)?.text
+    }
+
+    /// The verses the shown meal covers, if it goes beyond the dua (Diyanet joins 26:75–89 around 26:83–85).
+    public static func translationReach(
+        _ d: Dua, _ contentProvider: any ContentProvider, pack: String
+    ) -> ClosedRange<Int>? {
+        contentProvider.joinedTranslation(surah: d.surah, verses: d.first...d.end, pack: pack)?.reach
     }
 
     /// One dua per day, for the Duas home screen.

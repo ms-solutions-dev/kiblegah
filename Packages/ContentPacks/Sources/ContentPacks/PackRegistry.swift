@@ -1,5 +1,6 @@
 import Core
 import Foundation
+import Synchronization
 
 /// `ContentProvider` over the packages in one or more folders (app bundle, downloads).
 ///
@@ -18,6 +19,8 @@ public final class PackRegistry: ContentProvider {
     private let pages: [Chapter]
     private let juzs: [Chapter]
     private let meaning: MeaningSearch?
+    /// Verse ranges that a translation renders together: pack → surah → ranges (table `grup`).
+    private let sharedRanges: [String: [Int: [ClosedRange<Int>]]]
 
     /// - Parameters:
     ///   - klasorler: folders whose subfolders are one package each. Later ones win on the same ID.
@@ -46,6 +49,13 @@ public final class PackRegistry: ContentProvider {
             }
         }
         others = accepted
+        sharedRanges = accepted.filter { $0.value.manifest.kind == "meal" }.mapValues { p in
+            Dictionary(
+                grouping: p.db.query("SELECT sure, ilk, son FROM grup WHERE ilk < son") {
+                    ($0.integer(0), $0.integer(1)...$0.integer(2))
+                }, by: \.0
+            ).mapValues { $0.map(\.1) }
+        }
         meaning = accepted["arama-vektor"].map { MeaningSearch(db: $0.db) }
         packs = ([quran.manifest] + accepted.values.map(\.manifest)).sorted { $0.id < $1.id }
         rejected = rejectedPacks.sorted { $0.id < $1.id }
@@ -155,8 +165,15 @@ public final class PackRegistry: ContentProvider {
 
     // MARK: Translation and transliteration
 
+    /// The first one per language is the default; the others follow by identifier.
+    private static let defaultTranslations = [
+        "meal-tr-diyanet", "meal-tr-ozek", "meal-de-bubenheim", "meal-en-saheeh",
+    ]
+
     public func translations(language: String?) -> [PackManifest] {
-        packs.filter { $0.kind == "meal" && (language == nil || $0.language == language) }
+        let all = packs.filter { $0.kind == "meal" && (language == nil || $0.language == language) }
+        let first = Self.defaultTranslations.compactMap { id in all.first { $0.id == id } }
+        return first + all.filter { !first.contains($0) }
     }
 
     public func translation(_ key: ContentKey, pack: String) -> TranslationText? {
@@ -166,7 +183,9 @@ public final class PackRegistry: ContentProvider {
         return p.db.first(
             "SELECT metin, dipnot FROM meal WHERE sure = ? AND ayet = ?", [.integer(s), .integer(a)]
         ) {
-            TranslationText(pack: pack, rawText: $0.text(0), footnote: $0.optionalText(1))
+            TranslationText(
+                pack: pack, rawText: $0.text(0), footnote: $0.optionalText(1),
+                shared: sharedRanges[pack]?[s]?.first { $0.contains(a) })
         }
     }
 
@@ -263,7 +282,7 @@ public final class PackRegistry: ContentProvider {
         }
         guard let p = others["arama"], let queryText = Self.ftsQuery(text) else { return result }
         let rawRows = p.db.query(
-            "SELECT anahtar, tur, paket FROM belge WHERE belge MATCH ? ORDER BY bm25(belge, 0, 0, 0, 2.0, 1.0) LIMIT 400",
+            "SELECT anahtar, tur, paket FROM belge WHERE belge MATCH ? ORDER BY bm25(belge, 0, 0, 0, 2.0, 1.0) LIMIT 1000",
             [.text(queryText)]
         ) { r in (r.text(0), r.text(1), r.text(2)) }
         // Preferred packs first, only one hit per key and kind.
@@ -276,7 +295,15 @@ public final class PackRegistry: ContentProvider {
         for (_, (a, t, pk)) in ordered where result.count < limit {
             guard let key = ContentKey(text: a), let kind = SearchResult.Kind(rawValue: t) else { continue }
             guard seenItems.insert("\(a)|\(t)").inserted else { continue }
-            if let m = original(key, kind: kind, pack: pk) {
+            if kind == .translation, let m = translation(key, pack: pk) {
+                // One hit per text: verses translated together would repeat it word for word.
+                if let r = m.shared, case .verse(let s, _) = key,
+                    !seenItems.insert("\(pk)|\(s):\(r.lowerBound)").inserted
+                {
+                    continue
+                }
+                result.append(SearchResult(key: key, kind: kind, pack: pk, text: m.text, shared: m.shared))
+            } else if let m = original(key, kind: kind, pack: pk) {
                 result.append(SearchResult(key: key, kind: kind, pack: pk, text: m))
             }
         }
@@ -284,7 +311,7 @@ public final class PackRegistry: ContentProvider {
     }
 
     /// Folded words → FTS5 query: per word a prefix in the text or in the consonant skeleton.
-    static func ftsQuery(_ text: String) -> String? {
+    public static func ftsQuery(_ text: String) -> String? {
         let words = TurkishText.searchForm(text).split(separator: " ").map(String.init)
             .map { $0.filter { $0.isLetter || $0.isNumber } }.filter { $0.count >= 2 }
         guard !words.isEmpty else { return nil }
@@ -315,10 +342,7 @@ public final class PackRegistry: ContentProvider {
             guard case .dua(let slug) = a, let d = duas().first(where: { $0.slug == slug }) else {
                 return nil
             }
-            return (d.first...d.end).compactMap {
-                translation(.verse(surah: d.surah, verse: $0), pack: pack)?.text
-            }
-            .joined(separator: " ")
+            return joinedTranslation(surah: d.surah, verses: d.first...d.end, pack: pack)?.text
         case .hadith:
             guard case .hadith(_, let n) = a,
                 let h = hadith(n, language: String(pack.dropFirst("hadis-".count)))
@@ -345,6 +369,20 @@ public final class PackRegistry: ContentProvider {
                 [.integer(s), .integer(a), .integer(a)]
             ) { TafsirText(pack: m.id, surah: s, first: $0.integer(0), end: $0.integer(1), text: $0.text(2)) }
         }
+    }
+
+    public func library(language: String) -> [LibraryBook] {
+        guard let p = others["kitaplik"] else { return [] }
+        return p.db.query(
+            "SELECT id, konu, baslik, yazar, yayinci, url, bayt FROM kitap WHERE dil = ? ORDER BY konu, sira",
+            [.text(language)]
+        ) { r in
+            URL(string: r.text(5)).map {
+                LibraryBook(
+                    id: r.integer(0), topic: r.text(1), title: r.text(2), author: r.optionalText(3),
+                    publisher: r.optionalText(4), url: $0, bytes: Int64(r.integer(6)))
+            }
+        }.compactMap { $0 }
     }
 
     private var hadithPack: ContentPack? { others["hadis"] }
@@ -442,12 +480,20 @@ public final class PackRegistry: ContentProvider {
 
     public func searchMeaning(_ text: String, pack: String, limit: Int) -> [SearchResult] {
         guard let meaning, text.trimmingCharacters(in: .whitespaces).count >= 3 else { return [] }
-        return meaning.search(text, pack: pack, limit: limit).compactMap { a, _ in
-            translation(a, pack: pack).map {
-                SearchResult(key: a, kind: .translation, pack: pack, text: $0.text)
+        var seen = Set<String>()
+        // Verses translated together share one text and so one place in the list.
+        return meaning.search(text, pack: pack, limit: limit * 3).compactMap { a, _ -> SearchResult? in
+            guard let m = translation(a, pack: pack) else { return nil }
+            if let r = m.shared, case .verse(let s, _) = a,
+                !seen.insert("\(s):\(r.lowerBound)").inserted
+            {
+                return nil
             }
-        }
+            return SearchResult(key: a, kind: .translation, pack: pack, text: m.text, shared: m.shared)
+        }.prefix(limit).map { $0 }
     }
+
+    public func meaningVector(_ text: String) -> [Float] { meaning?.vector(text) ?? [] }
 
     func meaningTokenize(_ text: String) -> [String] { meaning?.tokenize(text) ?? [] }
 
@@ -514,8 +560,24 @@ public final class PackRegistry: ContentProvider {
         return pages.isEmpty ? 1 : pages[bottom].number
     }
 
+    /// The last long passages. The reader asks for its surah again on every new topmost verse, and
+    /// Al-Baqara took 11 ms each time on the Mac (25.12.) – longer than a frame at 120 Hz.
+    private let recentPassages = Mutex<[(range: ClosedRange<Int>, verses: [Verse])]>([])
+
     private func verses(first: Int, end: Int) -> [Verse] {
         guard first <= end else { return [] }
+        guard end - first >= 20 else { return loadVerses(first: first, end: end) }
+        let range = first...end
+        if let hit = recentPassages.withLock({ l in l.first { $0.range == range }?.verses }) { return hit }
+        let loaded = loadVerses(first: first, end: end)
+        recentPassages.withLock { l in
+            l.insert((range, loaded), at: 0)
+            if l.count > 4 { l.removeLast() }
+        }
+        return loaded
+    }
+
+    private func loadVerses(first: Int, end: Int) -> [Verse] {
         var words: [Int: [Word]] = [:]
         _ = quran.db.query(
             """

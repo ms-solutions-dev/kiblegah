@@ -60,7 +60,7 @@ def birim(v: np.ndarray) -> np.ndarray:
 def ayet_metinleri(meal: str, tefsir: str | None) -> tuple[list[tuple[int, int]], list[str], list[str]]:
     satirlar = oku(meal, "SELECT sure, ayet, metin FROM meal ORDER BY sure, ayet")
     tef: dict[tuple[int, int], str] = {}
-    if tefsir:
+    if tefsir and (PAKETLER / tefsir / "veri.sqlite").exists():
         for s, i, j, m in oku(tefsir, "SELECT sure, ilk, son, metin FROM tefsir"):
             for a in range(i, j + 1):
                 tef[(s, a)] = m

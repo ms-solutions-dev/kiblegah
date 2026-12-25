@@ -18,11 +18,15 @@ struct Counter: Equatable {
     }
 
     /// „5 sa 13 dk“ without seconds - the view sets the seconds smaller next to it.
+    /// In the last minute the seconds are the main thing, „0 dk 16 sn“ says too little.
     var text: String {
-        time > 0 ? localized("sayac.sa_dk \(time) \(minutes)") : localized("sayac.dk \(minutes)")
+        if time == 0, minutes == 0 { return localized("sayac.sn \(String(seconds))") }
+        return time > 0 ? localized("sayac.sa_dk \(time) \(minutes)") : localized("sayac.dk \(minutes)")
     }
 
-    var secondsText: String { localized("sayac.sn \(String(format: "%02d", seconds))") }
+    var secondsText: String {
+        time == 0 && minutes == 0 ? "" : localized("sayac.sn \(String(format: "%02d", seconds))")
+    }
 
     /// For VoiceOver: full words, rounded up to the minute, so that „0 Minuten“ never occurs.
     var spoken: String {

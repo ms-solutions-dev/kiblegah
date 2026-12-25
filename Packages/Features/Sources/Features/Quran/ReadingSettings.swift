@@ -73,6 +73,7 @@ public struct ReadingSettings: View {
                             if let m = activeTranslations(contentProvider, settings).first,
                                 let t = contentProvider.translation(verse.key, pack: m.id)
                             {
+                                SharedTranslationNote(shared: t.shared)
                                 Text(verbatim: t.text).font(
                                     .custom(
                                         "Plus Jakarta Sans", size: settings.translationSize, relativeTo: .body

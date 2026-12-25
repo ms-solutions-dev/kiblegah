@@ -53,6 +53,9 @@ public protocol ContentProvider: Sendable {
     /// Meaning search: verses of a translation that match the query in content, even without
     /// a shared word. Empty if `arama-vektor` is missing or the translation is not included.
     func searchMeaning(_ text: String, pack: String, limit: Int) -> [SearchResult]
+    /// The query as a unit vector of the meaning search, for texts with vectors of their own; empty
+    /// without the package `arama-vektor`.
+    func meaningVector(_ text: String) -> [Float]
     /// Whether a package is marked „ungeprüft“ (Hoca-Prüfung offen).
     func unreviewed(_ pack: String) -> Bool
     func page(_ number: Int) -> Chapter?
@@ -60,12 +63,37 @@ public protocol ContentProvider: Sendable {
     /// The verse with sequential number `index` (1…6236) as key.
     func key(index: Int) -> ContentKey?
     var basmala: String { get }
+    /// Free books in `language`, ordered by topic; empty without the package `kitaplik`.
+    func library(language: String) -> [LibraryBook]
     /// Hadiths with Turkish source reference and parent categories, for the quiz questions.
     func quizHadiths() -> [QuizHadithRecord]
 }
 
 extension ContentProvider {
     public func translations() -> [PackManifest] { translations(language: nil) }
+
+    /// The translation of a verse range as one text, each jointly translated text only once.
+    ///
+    /// `reach` is set when the text covers verses outside the asked range (the translation joins them):
+    /// whoever shows the text must then name these verses.
+    public func joinedTranslation(
+        surah: Int, verses: ClosedRange<Int>, pack: String
+    ) -> (text: String, reach: ClosedRange<Int>?)? {
+        var parts: [String] = []
+        var reach = verses
+        var last: ClosedRange<Int>?
+        for a in verses {
+            guard let m = translation(.verse(surah: surah, verse: a), pack: pack) else { continue }
+            if let r = m.shared {
+                if r == last { continue }
+                reach = min(reach.lowerBound, r.lowerBound)...max(reach.upperBound, r.upperBound)
+            }
+            last = m.shared
+            parts.append(m.text)
+        }
+        guard !parts.isEmpty else { return nil }
+        return (parts.joined(separator: " "), reach == verses ? nil : reach)
+    }
 }
 
 extension ContentProvider {
@@ -77,7 +105,11 @@ extension ContentProvider {
 
     public func searchMeaning(_ text: String, pack: String, limit: Int) -> [SearchResult] { [] }
 
+    public func meaningVector(_ text: String) -> [Float] { [] }
+
     public func quizHadiths() -> [QuizHadithRecord] { [] }
+
+    public func library(language: String) -> [LibraryBook] { [] }
 }
 
 /// A hadith as the quiz generator needs it: identifier, Turkish source reference, short text and

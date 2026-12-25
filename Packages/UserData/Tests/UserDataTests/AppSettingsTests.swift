@@ -40,6 +40,20 @@ import Testing
         #expect(AppSettings(defaults: d).location == nil)
     }
 
+    @Test func automaticLocationChangeIsPersistent() {
+        let d = cleanDefaults()
+        let a = AppSettings(defaults: d)
+        #expect(!a.backgroundLocation && a.previousLocation == nil && a.declinedLocation == nil)
+        a.backgroundLocation = true
+        a.previousLocation = .sample
+        a.declinedLocation = .sample
+        let b = AppSettings(defaults: d)
+        #expect(b.backgroundLocation)
+        #expect(b.previousLocation == .sample && b.declinedLocation == .sample)
+        b.previousLocation = nil
+        #expect(AppSettings(defaults: d).previousLocation == nil)
+    }
+
     @Test func isPersistent() {
         let d = cleanDefaults()
         let a = AppSettings(defaults: d)

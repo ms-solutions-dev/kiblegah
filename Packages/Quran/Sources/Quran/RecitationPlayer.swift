@@ -491,7 +491,21 @@ import os
                 guard let url = await localFile(entry), generation == n,
                     let file = try? AVAudioFile(forReading: url)
                 else {
-                    if generation == n, scheduled.isEmpty { hold(zamanYok: false) }
+                    guard generation == n, scheduled.isEmpty else { return }
+                    // Offline without the Besmele file (surahs downloaded before 25.12.): start with verse 1
+                    // instead of refusing the whole surah.
+                    if entry.basmala,
+                        let next = Self.nextStep(
+                            Step(location: a.location, remainingRepeats: 1, remainingRange: a.remainingRange),
+                            queue: queue, repetition: repetition),
+                        store.exists(
+                            reciter, surah: queue[next.location].surah, verse: queue[next.location].verse)
+                    {
+                        step = next
+                        startMs = 0
+                        continue
+                    }
+                    hold(zamanYok: false)
                     return
                 }
                 if file.processingFormat != connectedFormat {

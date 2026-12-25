@@ -21,7 +21,9 @@ enum QuranWidgetWriter {
         store: UserStore, settings: AppSettings, contentProvider: (any ContentProvider)?
     ) {
         reading(store: store, settings: settings, contentProvider: contentProvider).save()
-        if let contentProvider { verses(contentProvider).save() }
+        if let contentProvider {
+            verses(contentProvider, pack: activeTranslations(contentProvider, settings).first).save()
+        }
         #if os(iOS)
             WidgetCenter.shared.reloadTimelines(ofKind: ReadingSnapshot.kind)
             WidgetCenter.shared.reloadTimelines(ofKind: VerseSnapshot.kind)
@@ -60,25 +62,22 @@ enum QuranWidgetWriter {
         return a
     }
 
-    /// The same list as the card on Bugün (`VerseOfTheDay`), translation in the app language.
-    static func verses(_ contentProvider: any ContentProvider, now: Date = .now) -> VerseSnapshot {
+    /// The same list and the same translation as the card on Bugün (`VerseOfTheDay`).
+    static func verses(
+        _ contentProvider: any ContentProvider, pack: PackManifest?, now: Date = .now
+    ) -> VerseSnapshot {
         let calendar = Calendar.current
-        let pack = contentProvider.translations(language: translationLanguage()).first
         let days = (0..<dayCount).compactMap { i -> VerseSnapshot.DailyEntry? in
             guard let d = calendar.date(byAdding: .day, value: i, to: calendar.startOfDay(for: now)) else {
                 return nil
             }
-            let a = VerseOfTheDay.key(Day(d, timeZoneIdentifier: calendar.timeZone))
-            guard case .verse(let s, let n) = a, let surah = contentProvider.surah(s),
-                let verse = contentProvider.verse(a)
-            else {
-                return nil
-            }
-            let translation = pack.flatMap { contentProvider.translation(a, pack: $0.id) }?.text ?? ""
+            guard
+                let v = VerseOfTheDay(
+                    Day(d, timeZoneIdentifier: calendar.timeZone), contentProvider, pack: pack)
+            else { return nil }
             return VerseSnapshot.DailyEntry(
-                day: d, title: "\(surah.name(language: translationLanguage())) \(n)", arabic: verse.text,
-                translation: translation,
-                source: pack?.title ?? "", link: URL(string: "kiblegah://kuran/\(s):\(n)"))
+                day: d, title: v.title, arabic: v.arabic, translation: v.translation, source: v.pack,
+                link: URL(string: "kiblegah://kuran/\(v.surah):\(v.verse)"))
         }
         return VerseSnapshot(days: days)
     }

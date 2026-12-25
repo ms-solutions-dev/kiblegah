@@ -35,6 +35,8 @@ struct KiblegahWatch: App {
                 pages
             #endif
         }
+        // The phone woke the app: stay until everything it sent has been stored for the complications.
+        .backgroundTask(.watchConnectivity) { await link.receivePending() }
     }
 
     private var pages: some View {
@@ -75,6 +77,22 @@ struct KiblegahWatch: App {
     ) {
         let (veri, reading) = (applicationContext["anlik"] as? Data, applicationContext["okuma"] as? Data)
         Task { @MainActor in self.al(veri, reading) }
+    }
+
+    /// Sent after a change of place, also reaches the app in the background.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        let veri = userInfo["anlik"] as? Data
+        Task { @MainActor in self.al(veri) }
+    }
+
+    func receivePending() async {
+        for _ in 0..<50 {
+            let s = WCSession.default
+            if s.activationState == .activated, !s.hasContentPending { break }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        // The delegate hands over to the main actor; let that run before the system suspends the app.
+        try? await Task.sleep(for: .milliseconds(300))
     }
 
     /// Stores the state: for the app itself and in the App Group for the complications ().

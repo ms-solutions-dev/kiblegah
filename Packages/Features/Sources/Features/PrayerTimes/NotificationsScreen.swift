@@ -83,7 +83,7 @@ struct NotificationsScreen: View {
         }
         .onChange(of: setting) { _, yeni in
             NotificationManager.save(yeni, settings)
-            Task { await notification.schedule(table: prayerTimes.table, settings: settings) }
+            Task { await prayerTimes.settingsChanged(settings) }
         }
     }
 
@@ -109,7 +109,7 @@ struct NotificationsScreen: View {
                 Button(localized("bildirim.izin_ver")) {
                     Task {
                         await notification.requestPermission()
-                        await notification.schedule(table: prayerTimes.table, settings: settings)
+                        await prayerTimes.settingsChanged(settings)
                     }
                 }
                 .buttonStyle(PrimaryButton())
@@ -193,7 +193,7 @@ struct NotificationsScreen: View {
             get: { settings.karahatReminder },
             set: { yeni in
                 settings.karahatReminder = yeni
-                Task { await notification.schedule(table: prayerTimes.table, settings: settings) }
+                Task { await prayerTimes.settingsChanged(settings) }
             })
     }
 
@@ -202,7 +202,7 @@ struct NotificationsScreen: View {
             get: { settings.notificationSound },
             set: { yeni in
                 settings.notificationSound = yeni
-                Task { await notification.schedule(table: prayerTimes.table, settings: settings) }
+                Task { await prayerTimes.settingsChanged(settings) }
             })
     }
 

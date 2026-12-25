@@ -65,16 +65,22 @@ import UserNotifications
         guard let table else { return }
         let center = UNUserNotificationCenter.current()
         let setting = Self.settings(settings)
+        let tz = table.location.timeZone
+        // The full adhan reaches seven days; the reminder to open the app must come before it falls silent.
+        let alarms = alarmPermission && setting.values.contains(where: \.fullAdhan)
         let plan = NotificationPlan.schedule(
             table: table, settings: setting, now: now, karahatBefore: settings.karahatReminder ? 15 : 0,
-            karahatMinutes: settings.karahatMinutes)
+            karahatMinutes: settings.karahatMinutes,
+            alarmsUntil: alarms ? Day(now.addingTimeInterval(Self.alarmSpan), timeZoneIdentifier: tz) : nil)
         let pending = await center.pendingNotificationRequests().map(\.identifier)
             .filter { $0.hasPrefix(NotificationPlan.prefix) }
+        // A newer pass has begun: it plans everything itself, two at once leave leftovers behind.
+        guard !Task.isCancelled else { return }
         center.removePendingNotificationRequests(withIdentifiers: pending)
         lastDay = plan.lastDay
         guard allowed == .authorized || allowed == .provisional else { return }
-        let tz = table.location.timeZone
         for b in plan.notifications {
+            guard !Task.isCancelled else { return }
             let content = UNMutableNotificationContent()
             content.title = Self.title(b, table: table)
             content.body = Self.text(b, tz: tz, lastDay: plan.lastDay)
@@ -92,8 +98,11 @@ import UserNotifications
             try? await center.add(
                 UNNotificationRequest(identifier: b.identifier, content: content, trigger: trigger))
         }
+        guard !Task.isCancelled else { return }
         await scheduleAlarms(table: table, setting: setting, now: now)
     }
+
+    nonisolated static let alarmSpan: TimeInterval = 7 * 86400
 
     static func title(_ b: ScheduledNotification, table: PrayerTimeTable) -> String {
         if b.kind == .karahat { return localized("bildirim.kerahat.baslik \(b.minutes)") }
@@ -150,15 +159,18 @@ import UserNotifications
             let motionManager = AlarmManager.shared
             for alarm in (try? motionManager.alarms) ?? [] { try? motionManager.cancel(id: alarm.id) }
             guard alarmPermission, setting.values.contains(where: \.fullAdhan) else { return }
-            let end = now.addingTimeInterval(7 * 86400)
+            let end = now.addingTimeInterval(Self.alarmSpan)
             for g in table.days {
+                let friday = DayTimeline(today: g, tomorrow: nil).isFriday
                 for n in Prayer.allCases where setting[n]?.fullAdhan == true {
                     let time = g[n]
                     guard time > now, time < end else { continue }
+                    guard !Task.isCancelled else { return }
+                    let name = n.name(friday: friday && n == .dhuhr)
                     let presentation = AlarmPresentation(
                         alert: .init(
                             title: LocalizedStringResource(
-                                stringLiteral: localized("bildirim.vakti_girdi \(n.name())")),
+                                stringLiteral: localized("bildirim.vakti_girdi \(name)")),
                             stopButton: AlarmButton(
                                 text: LocalizedStringResource(
                                     stringLiteral: localized("bildirim.ezan.durdur")),

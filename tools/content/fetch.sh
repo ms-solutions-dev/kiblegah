@@ -37,9 +37,16 @@ fetch liste.json https://quranenc.com/api/v1/translations/list
 fetch german_bubenheim.sqlite https://quranenc.com/downloads/sqlite/german_bubenheim.sqlite
 fetch english_saheeh.sqlite https://quranenc.com/downloads/sqlite/english_saheeh.sqlite
 fetch turkish_shahin.sqlite https://quranenc.com/downloads/sqlite/turkish_shahin.sqlite
+for m in turkish_rwwad turkish_shaban german_rwwad english_rwwad english_hilali_khan; do
+    fetch $m.sqlite https://quranenc.com/downloads/sqlite/$m.sqlite
+done
 fetch turkish_mokhtasar.sqlite https://quranenc.com/downloads/sqlite/turkish_mokhtasar.sqlite
+# QuranEnc withdrew the English edition in December 2026 (404). If it returns, it is built again.
 for s in $(seq 1 114); do
-    fetch "mokhtasar-en/$s.json" "https://quranenc.com/api/v1/translation/sura/english_mokhtasar/$s"
+    fetch "mokhtasar-en/$s.json" "https://quranenc.com/api/v1/translation/sura/english_mokhtasar/$s" || {
+        echo "English Al-Mukhtasar is not available, building without it"
+        break
+    }
 done
 fetch cpfair.zip https://github.com/cpfair/quran-tajweed/archive/refs/heads/master.zip
 fetch esma-en.html https://en.wikipedia.org/wiki/Names_of_God_in_Islam
@@ -51,12 +58,13 @@ fi
 
 echo "== Building packs"
 python3 -I kuran_text.py        # kuran-text (base for everything below)
-python3 -I meal.py              # meal-tr-ozek, meal-de-bubenheim, meal-en-saheeh
+python3 -I meal.py              # meal-* (eight translations)
 python3 -I okunus.py            # okunus-tr, okunus-en (reads kuran-text)
 python3 -I tecvid.py            # tecvid
-python3 -I tefsir.py            # tefsir-tr-muhtasar, tefsir-en-muhtasar
+python3 -I tefsir.py            # tefsir-tr-muhtasar (tefsir-en-muhtasar only if available)
 python3 -I dualar.py            # dualar (reads kuran-text)
 python3 -I esma.py              # esma
+python3 -I kitaplik.py          # kitaplik (book list from IslamHouse, metadata only)
 if [ "$HADITH" = 1 ]; then
     python3 -I hadis.py         # hadis (reads kuran-text)
 fi
@@ -66,7 +74,7 @@ if [ "$VECTOR" = 1 ]; then
     echo "== Building semantic index (model2vec, no torch)"
     if [ ! -x .venv/bin/python ]; then
         python3 -I -m venv .venv
-        .venv/bin/python -I -m pip install -q "model2vec==0.10.0"
+        .venv/bin/python -I -m pip install -q "model2vec==0.10.0" "tokenizers<1"
     fi
     .venv/bin/python -I arama_vektor.py   # arama-vektor (reads meal-*, tefsir-*, sources/hadis)
 fi

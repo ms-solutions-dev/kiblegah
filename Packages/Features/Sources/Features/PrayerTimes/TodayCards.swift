@@ -5,7 +5,7 @@ import PrayerTimes
 import SwiftUI
 import UserData
 
-/// The lower part of „Bugün“: daily points with streak, the reading week and the swipe stack.
+/// The lower part of „Bugün“: the swipe stack with the verse first, then one card for week and daily points.
 ///
 /// `day` is the calendar day of the device - the same one by which reading, dhikr and the answer to
 /// the question are counted; otherwise after a trip the question would stand on a different day than
@@ -24,9 +24,10 @@ struct TodayCards: View {
         let _ = store.version
         let n = store.dailyPoints()
         VStack(alignment: .leading, spacing: 16) {
-            TodayCardsPoints(page: Binding(get: { page ?? 0 }, set: { page = $0 }), points: n)
-            WeekReading(reading: store.weeklyReading())
             path
+            WeekCard(
+                page: Binding(get: { page ?? 0 }, set: { page = $0 }), points: n,
+                reading: store.weeklyReading())
         }
     }
 
@@ -89,13 +90,16 @@ struct TodayCards: View {
     }
 }
 
-/// Daily points with the week and the streak: on the iPhone above the stack, on the iPad below the first screen.
-struct TodayCardsPoints: View {
+/// Week and daily points in one card: the figures of this week, its days with
+/// their letters, below that what is still open today. Before, three blocks without explanation stood
+/// above the verse.
+struct WeekCard: View {
     @Environment(UserStore.self) private var store
     @Environment(AppSettings.self) private var settings
     @Environment(\.theme) private var theme
     @Binding var page: Int
-    var points: DailyPoints? = nil
+    let points: DailyPoints
+    let reading: WeeklyReading
 
     private var lastPosition: ContentKey? {
         (store.lastPosition(khatm: settings.activeKhatm) ?? store.lastPosition()).flatMap {
@@ -106,39 +110,86 @@ struct TodayCardsPoints: View {
     private var continueTarget: ContentKey { lastPosition ?? .verse(surah: 1, verse: 1) }
 
     var body: some View {
-        let _ = store.version
-        points(points ?? store.dailyPoints())
+        VStack(alignment: .leading, spacing: 12) {
+            NavigationLink(value: Goal.readingGoals) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 10) {
+                        Text(app: "bugun.okuma.baslik").typography(.footnote).textCase(.uppercase)
+                            .foregroundStyle(theme.colors.label)
+                        Spacer(minLength: 4)
+                        streak(points)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.bold))
+                            .foregroundStyle(theme.colors.text2).accessibilityHidden(true)
+                    }
+                    if reading.verse == 0 && reading.minutes == 0 {
+                        Text(app: "bugun.okuma.bos").typography(.body).foregroundStyle(theme.colors.text)
+                            .multilineTextAlignment(.leading)
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .top, spacing: 12) { boxes }
+                            VStack(alignment: .leading, spacing: 8) { boxes }
+                        }
+                    }
+                    days
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            Divider().overlay(theme.colors.line)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(app: "bugun.bugun").typography(.footnote).foregroundStyle(theme.colors.text2)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 18) { dotButtons(points) }
+                    VStack(alignment: .leading, spacing: 0) { dotButtons(points) }
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.colors.surface, in: .rect(cornerRadius: 22))
     }
 
-    private func points(_ n: DailyPoints) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) {
-                    dotButtons(n)
-                    Spacer(minLength: 4)
-                    streak(n)
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 14) { dotButtons(n) }
-                    streak(n)
-                }
-            }
-            HStack(spacing: 6) {
-                ForEach(Array(n.week.enumerated()), id: \.offset) { i, full in
-                    let today = i == n.week.count - 1
-                    Circle()
-                        .fill(full ? theme.colors.sage : .clear)
-                        .strokeBorder(theme.colors.text2.opacity(full ? 0 : 0.35), lineWidth: 1.5)
-                        .frame(width: 14, height: 14)
-                        .padding(3)
-                        .overlay {
-                            if today { Circle().strokeBorder(theme.colors.text2, lineWidth: 1) }
-                        }
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(localized("bugun.hafta.sesli \(n.week.filter { $0 }.count)"))
+    @ViewBuilder
+    private var boxes: some View {
+        box(reading.verse, "bugun.okuma.ayet")
+        box(reading.minutes, "bugun.okuma.dakika")
+        box(reading.day, "bugun.okuma.gun")
+    }
+
+    private func box(_ number: Int, _ label: String.LocalizationValue) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: number.formatted(.number.locale(AppLanguage.locale))).typography(.title1)
+                .foregroundStyle(theme.colors.text).monospacedDigit()
+            Text(verbatim: localized(label)).typography(.footnote).foregroundStyle(theme.colors.text2)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The calendar week the figures above count, so that letters and numbers mean the same days.
+    private var days: some View {
+        let week = WeekDays(points.week)
+        return HStack(spacing: 0) {
+            ForEach(week.days) { d in
+                VStack(spacing: 4) {
+                    Text(verbatim: d.letter).typography(.footnote).lineLimit(1).minimumScaleFactor(0.6)
+                        .foregroundStyle(d.isToday ? theme.colors.accent : theme.colors.text2)
+                        .fontWeight(d.isToday ? .bold : .regular)
+                    Circle()
+                        .fill(d.done ? theme.colors.sage : .clear)
+                        .strokeBorder(
+                            d.isToday
+                                ? theme.colors.accent : theme.colors.text2.opacity(d.done ? 0 : 0.35),
+                            lineWidth: d.isToday ? 2 : 1.5
+                        )
+                        .frame(width: 20, height: 20)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(localized("bugun.hafta.sesli \(week.days.filter(\.done).count)"))
     }
 
     @ViewBuilder
@@ -193,61 +244,39 @@ struct TodayCardsPoints: View {
                 Text(app: "bugun.seri.basla").typography(.secondary).foregroundStyle(theme.colors.text2)
             }
         }
-        .lineLimit(1)
+        .lineLimit(1).minimumScaleFactor(0.5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             n.streak > 0 ? localized("bugun.seri.sesli \(n.streak)") : localized("bugun.seri.basla"))
     }
 }
 
-/// The reading week, counted positively (cockpit /): verses, minutes and reading days of this
-/// week instead of „0 / 6.236“. Without reading there is an invitation, not a zero.
-struct WeekReading: View {
-    @Environment(\.theme) private var theme
-    let reading: WeeklyReading
-
-    var body: some View {
-        NavigationLink(value: Goal.readingGoals) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text(app: "bugun.okuma.baslik").typography(.footnote).textCase(.uppercase)
-                        .foregroundStyle(theme.colors.label)
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.footnote.weight(.bold))
-                        .foregroundStyle(theme.colors.text2).accessibilityHidden(true)
-                }
-                if reading.verse == 0 && reading.minutes == 0 {
-                    Text(app: "bugun.okuma.bos").typography(.body).foregroundStyle(theme.colors.text)
-                        .multilineTextAlignment(.leading)
-                } else {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 12) { boxes }
-                        VStack(alignment: .leading, spacing: 8) { boxes }
-                    }
-                }
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(theme.colors.surface, in: .rect(cornerRadius: 22))
-        }
-        .buttonStyle(.plain)
+/// The days of the current calendar week from the last seven days (``DailyPoints/week``, today last).
+struct WeekDays {
+    struct Day: Identifiable {
+        let id: Int
+        let letter: String
+        let done: Bool
+        let isToday: Bool
     }
+    let days: [Day]
 
-    @ViewBuilder
-    private var boxes: some View {
-        box(reading.verse, "bugun.okuma.ayet")
-        box(reading.minutes, "bugun.okuma.dakika")
-        box(reading.day, "bugun.okuma.gun")
-    }
-
-    private func box(_ number: Int, _ label: String.LocalizationValue) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: number.formatted(.number.locale(AppLanguage.locale))).typography(.title1)
-                .foregroundStyle(theme.colors.text).monospacedDigit()
-            Text(verbatim: localized(label)).typography(.footnote).foregroundStyle(theme.colors.text2)
+    init(
+        _ lastSeven: [Bool], now: Date = .now, calendar: Calendar = .current,
+        locale: Locale = AppLanguage.locale
+    ) {
+        var named = calendar
+        named.locale = locale
+        let letters = named.veryShortStandaloneWeekdaySymbols
+        let today = (calendar.component(.weekday, from: now) - calendar.firstWeekday + 7) % 7
+        days = (0..<7).map { i in
+            // Today is the last of the seven values, the day before it the one before.
+            let index = lastSeven.count - 1 - (today - i)
+            return Day(
+                id: i, letter: letters[(calendar.firstWeekday - 1 + i) % 7],
+                done: i <= today && lastSeven.indices.contains(index) && lastSeven[index], isToday: i == today
+            )
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -259,34 +288,37 @@ struct VerseOfTheDayCard: View {
     let day: Day
 
     var body: some View {
-        let a = VerseOfTheDay.key(day)
-        if let contentProvider, case .verse(let s, let n) = a, let surah = contentProvider.surah(s),
-            let verse = contentProvider.verse(a)
+        if let contentProvider,
+            let v = VerseOfTheDay(
+                day, contentProvider, pack: activeTranslations(contentProvider, settings).first)
         {
-            let pack = contentProvider.translations(language: translationLanguage()).first
-            let translation = pack.flatMap { contentProvider.translation(a, pack: $0.id) }?.text ?? ""
-            let surahName = surah.name(language: translationLanguage())
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .center) {
-                    Text(app: "gunun_ayeti \(surahName) \(n)")
+                    Text(verbatim: v.heading)
                         .typography(.footnote).textCase(.uppercase).foregroundStyle(theme.colors.label)
                     Spacer(minLength: 4)
                     ShareButton(
                         .verse(
-                            arabic: verse.text, translation: translation,
-                            source: "\(surahName) \(s):\(n) · \(pack?.title ?? "")",
-                            surah: s, verse: n, parent: localized("gunun_ayeti \(surahName) \(n)"))
+                            arabic: v.arabic, translation: v.translation, source: v.source,
+                            surah: v.surah, verse: v.verse, parent: v.heading)
                     )
                     .frame(minWidth: 44, minHeight: 44)
                 }
-                NavigationLink(value: Goal.verse(a)) {
+                NavigationLink(value: Goal.verse(v.key)) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(verbatim: verse.text)
+                        Text(verbatim: v.arabic)
                             .typography(.arabic(size: min(settings.arabicSize, 28)))
                             .foregroundStyle(theme.colors.text)
                             .multilineTextAlignment(.trailing)
+                            // Never cut off, not even in the largest type.
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .trailing)
-                        Text(verbatim: translation).typography(.emphasized).foregroundStyle(theme.colors.text)
+                        Text(verbatim: v.translation).typography(.emphasized).foregroundStyle(
+                            theme.colors.text
+                        )
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        Text(verbatim: v.pack).typography(.footnote).foregroundStyle(theme.colors.text2)
                             .multilineTextAlignment(.leading)
                     }
                     .contentShape(.rect)
@@ -301,6 +333,7 @@ struct VerseOfTheDayCard: View {
 /// Continue reading: the last reading position of the active reading state, otherwise the beginning.
 struct ContinueCard: View {
     @Environment(\.contentProvider) private var contentProvider
+    @Environment(AppSettings.self) private var settings
     @Environment(\.theme) private var theme
     let lastPosition: ContentKey?
     var showsTitle = true
@@ -318,9 +351,10 @@ struct ContinueCard: View {
                 Text(app: "kuran.kaldigin.ayet \(surah.name(language: translationLanguage())) \(n)")
                     .typography(.title2)
                     .foregroundStyle(theme.colors.text)
-                if let p = contentProvider.translations(language: translationLanguage()).first,
+                if let p = activeTranslations(contentProvider, settings).first,
                     let m = contentProvider.translation(goal, pack: p.id)
                 {
+                    SharedTranslationNote(shared: m.shared)
                     Text(verbatim: m.text).typography(.body).foregroundStyle(theme.colors.text2).lineLimit(4)
                 }
             } else {

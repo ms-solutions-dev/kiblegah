@@ -30,9 +30,16 @@ public struct Reciter: Identifiable, Hashable, Sendable, Codable {
     public static let source = "Quran.com (Quran Foundation)"
     static let base = URL(string: "https://verses.quran.com/")!
 
-    /// All selectable reciters: the catalog, plus `extras` only with the switch `FeatureFlags.extraReciters`.
+    /// Read-aloud translations, one file per verse like a reciter: QuranEnc's English edition.
+    public static let meanings: [Reciter] = [
+        Reciter(
+            id: "rowwad-en", name: "Rowwad · QuranEnc.com", style: "English translation",
+            folder: "//d.quranenc.com/data/audio/english_rwwad")
+    ]
+
+    /// All selectable reciters: the catalog and the read-aloud translation, plus `extras` only with the switch `FeatureFlags.extraReciters`.
     public static var all: [Reciter] {
-        catalog + (FeatureFlags.enabled.contains(.extraReciters) ? extras : [])
+        catalog + meanings + (FeatureFlags.enabled.contains(.extraReciters) ? extras : [])
     }
 
     nonisolated(unsafe) public static var extras: [Reciter] = []
@@ -81,6 +88,12 @@ public struct Reciter: Identifiable, Hashable, Sendable, Codable {
     public static let standard = catalog[0]
 
     public static func find(_ id: String) -> Reciter { all.first { $0.id == id } ?? standard }
+
+    /// Like `find`, but always an Arabic recitation (duas, memorizing).
+    public static func recitation(_ id: String) -> Reciter {
+        let k = find(id)
+        return meanings.contains(k) ? standard : k
+    }
 
     static func fileName(surah: Int, verse: Int) -> String { String(format: "%03d%03d.mp3", surah, verse) }
 

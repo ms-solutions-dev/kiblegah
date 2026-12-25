@@ -33,9 +33,13 @@ public actor PrayerTimesStore {
 
     /// Fetches more when the location changed, the stock runs low, or a Diyanet table
     /// is only available as calculated. If everything fails, the old stock stays.
+    ///
+    /// `keepsDiyanet: false` after switching to „Nach meinem Standort“: then the Diyanet days in stock
+    /// must go, otherwise the old times stayed for up to 35 days, also in widget and notifications.
     @discardableResult
-    public func update(location: Location, now: Date = Date(), force: Bool = false) async -> PrayerTimeTable?
-    {
+    public func update(
+        location: Location, now: Date = Date(), force: Bool = false, keepsDiyanet: Bool = true
+    ) async -> PrayerTimeTable? {
         let today = Day(now, timeZoneIdentifier: location.timeZone)
         let old = stored()
         let samePlace = old?.location == location
@@ -46,7 +50,8 @@ public actor PrayerTimesStore {
         // Without a Diyanet İlçe the device calculates anyway; calculating fresh costs nothing and
         // picks up an improved method immediately instead of only after 25 days.
         let calculatedOnly = location.diyanetDistrict == nil && old?.source == .calculated
-        if !force, samePlace, enough, !calculatedOnly, !(diyanetExpected && !recent) { return old }
+        let unwanted = !keepsDiyanet && old?.source == .diyanet
+        if !force, samePlace, enough, !calculatedOnly, !unwanted, !(diyanetExpected && !recent) { return old }
         // From yesterday on: between midnight and İmsak the current time is still yesterday's Yatsı, and
         // without that day its start fell back to 0:00 (iPad, 24.11.).
         guard
@@ -55,7 +60,7 @@ public actor PrayerTimesStore {
         else { return old }
         // Calculated days only extend a Diyanet table of the same location at the end.
         let result =
-            samePlace && yeni.source == .calculated && old?.source == .diyanet
+            samePlace && keepsDiyanet && yeni.source == .calculated && old?.source == .diyanet
             ? old!.complete(yeni, today: today) : yeni
         save(result)
         return result

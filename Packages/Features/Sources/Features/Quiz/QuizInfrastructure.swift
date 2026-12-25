@@ -239,7 +239,7 @@ public struct QuizText {
         else {
             return nil
         }
-        return (m.text, p.title)
+        return (m.text, translationSource(p.title, m.shared))
     }
 
     /// Wording of a Quran dua (Arabic) and its translation (whole verses).
@@ -253,8 +253,10 @@ public struct QuizText {
             guard first <= end else { continue }
             words += a.words.dropFirst(first - 1).prefix(end - first + 1).map(\.text)
         }
-        let translation = verses.compactMap { translationText($0.key)?.text }.joined(separator: " ")
-        return (words.joined(separator: " "), translation, d)
+        let translation = contentProvider.translations(language: language).first.flatMap {
+            contentProvider.joinedTranslation(surah: d.surah, verses: d.first...d.end, pack: $0.id)?.text
+        }
+        return (words.joined(separator: " "), translation ?? "", d)
     }
 
     /// The citation strip: short excerpt, source line, jump target; for bank questions with a second

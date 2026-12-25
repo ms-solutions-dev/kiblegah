@@ -12,6 +12,7 @@
             guard let veri = try? JSONEncoder().encode(a) else { return }
             context["anlik"] = veri
             send()
+            wakeComplication(veri, place: a.location)
         }
 
         /// Reading state for complication F (); travels in the same context, because
@@ -20,6 +21,21 @@
             guard let veri = try? JSONEncoder().encode(reading) else { return }
             context["okuma"] = veri
             send()
+        }
+
+        /// The place of the last wake-up.
+        private var wokenPlace: String?
+
+        /// The context above only arrives once the watch app runs. After a change of place a complication on
+        /// the watch face would keep showing the old times, so this one is delivered at once; iOS
+        /// allows about 50 a day.
+        private func wakeComplication(_ veri: Data, place: String) {
+            let s = WCSession.default
+            guard s.activationState == .activated, s.isComplicationEnabled, place != wokenPlace,
+                s.remainingComplicationUserInfoTransfers > 0
+            else { return }
+            wokenPlace = place
+            s.transferCurrentComplicationUserInfo(["anlik": veri])
         }
 
         private var context: [String: Any] = [:]

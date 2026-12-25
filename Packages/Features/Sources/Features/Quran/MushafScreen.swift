@@ -242,6 +242,28 @@ enum MushafBuilder {
         return w == 1 ? 1...1 : w >= 3 ? (w + 1)...(w + 1) : 2...3
     }
 
+    /// Verses in which the downloaded edition writes „بَعْدَ مَا“ as two words and Tanzil (like the online
+    /// layout) „بَعْدَمَا“ as one: verse → position of that word. Without this every word after it opened and
+    /// highlighted its neighbour (found 25.12. by checking all 604 pages).
+    private static let splitWord: [ContentKey: Int] = [
+        .verse(surah: 2, verse: 181): 3, .verse(surah: 8, verse: 6): 4, .verse(surah: 13, verse: 37): 8,
+    ]
+
+    /// Which of these verses the layout really splits: only then its last word lies beyond the verse.
+    private static func splitVerses(
+        _ d: MushafPageLayout, _ contentProvider: any ContentProvider
+    ) -> Set<ContentKey> {
+        var result: Set<ContentKey> = []
+        for g in d.rows.flatMap({ $0.words ?? [] }) where !g.end {
+            guard let (s, a, w) = parseMarker(g.k) else { continue }
+            let key = ContentKey.verse(surah: s, verse: a)
+            if splitWord[key] != nil, w > contentProvider.verse(key)?.words.count ?? .max {
+                result.insert(key)
+            }
+        }
+        return result
+    }
+
     static func parseMarker(_ m: String) -> (Int, Int, Int)? {
         let p = m.split(separator: ":").compactMap { Int($0) }
         return p.count == 3 ? (p[0], p[1], p[2]) : nil
@@ -254,18 +276,26 @@ enum MushafBuilder {
     ) -> [MushafLine] {
         var result: [MushafLine] = []
         var full: [Int: MushafLine] = [:]
+        let split = splitVerses(d, contentProvider)
+        /// Marker with the position as Tanzil counts it (see ``splitWord``).
+        func marker(_ m: String) -> (Int, Int, Int)? {
+            guard let (s, a, w) = parseMarker(m) else { return nil }
+            let key = ContentKey.verse(surah: s, verse: a)
+            guard split.contains(key), let join = splitWord[key], w > join else { return (s, a, w) }
+            return (s, a, w - 1)
+        }
         for s in d.rows {
             if withGlyphs, let g = s.words, !g.isEmpty {
                 full[s.number] = .glyphs(
                     number: s.number,
                     g.enumerated().compactMap { i, k in
-                        parseMarker(k.k).map {
+                        marker(k.k).map {
                             MushafGlyph(id: i, code: k.c, surah: $0.0, verse: $0.1, word: $0.2, end: k.end)
                         }
                     })
                 continue
             }
-            guard let (s1, a1, w1) = parseMarker(s.first), let (s2, a2, w2) = parseMarker(s.end) else {
+            guard let (s1, a1, w1) = marker(s.first), let (s2, a2, w2) = marker(s.end) else {
                 continue
             }
             var words: [Word] = []
@@ -407,6 +437,8 @@ struct MushafScreen: View {
     @State private var following = true
     /// Page in the app's numbering (V1); with tajweed the Mushaf shows the V2 page on which it begins.
     let start: Int
+    /// The verse that led here (saved verse, link): lightly marked until the user pages on.
+    var mark: ContentKey? = nil
 
     /// Tajweed on: V4 color font on the V2 grid; otherwise V1. `page` counts in this edition.
     private var edition: MushafEdition { MushafEdition(setting: settings.mushafEdition) }
@@ -450,11 +482,13 @@ struct MushafScreen: View {
                     return
                 }
                 firstLaunch = .now
+                if case .verse? = mark { light = mark }
                 if page == nil, let contentProvider {
                     page = MushafEdition.v1.convert(start, nach: edition, contentProvider)
                 }
             }
-            .onChange(of: page) { _, n in
+            .onChange(of: page) { old, n in
+                if old != nil, old != n, selected == nil { light = nil }
                 guard let n, let contentProvider, let b = edition.interval(n, contentProvider) else { return }
                 QuranPosition.shared.save(b.first, .mushaf)
             }

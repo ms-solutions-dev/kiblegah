@@ -8,29 +8,28 @@ import UserData
 /// How an area spreads over columns (board G06). The screens stay the ones of the iPhone: they only push
 /// `Goal`s, and each column decides by this rule where a goal goes.
 struct PadColumnPlan {
-    /// With a middle list (categories | list | detail), otherwise list | detail.
-    let threeColumns: Bool
+    let startsWide: Bool
     let root: AnyView
-    /// A goal that belongs into the right column; everything else opens in the middle one.
+    /// A goal that belongs into the right column; everything else opens in the list on the left.
     let isDetail: (Goal) -> Bool
 
     @MainActor static func plan(for tab: AppTab) -> PadColumnPlan? {
         switch tab {
         case .hadith:
-            return PadColumnPlan(threeColumns: true, root: AnyView(HadithScreen())) { g in
+            return PadColumnPlan(startsWide: true, root: AnyView(HadithScreen())) { g in
                 if case .hadithDetail = g { return true }
                 return false
             }
         case .duas:
-            return PadColumnPlan(threeColumns: true, root: AnyView(DuasScreen())) { g in
+            return PadColumnPlan(startsWide: true, root: AnyView(DuasScreen())) { g in
                 switch g {
-                case .dua: return true
+                case .dua, .hadithDetail: return true
                 case .plugin(let p): return p.id == "sunnet-dua"
                 default: return false
                 }
             }
         case .divineNames:
-            return PadColumnPlan(threeColumns: false, root: AnyView(DivineNamesScreen())) { _ in true }
+            return PadColumnPlan(startsWide: false, root: AnyView(DivineNamesScreen())) { _ in true }
         default:
             return nil
         }
@@ -66,20 +65,21 @@ struct PadColumnArea: View {
     @Environment(Router.self) private var direction
     @Environment(AppSettings.self) private var settings
     @Environment(\.theme) private var theme
+    @Environment(\.contentProvider) private var contentProvider
+    @Environment(UserStore.self) private var store
     let tab: AppTab
     let plan: PadColumnPlan
 
-    /// Middle column: its first goal and what was pushed on top of it.
-    @State private var middle: Goal?
-    @State private var middlePath: [Goal] = []
+    /// What the left list has opened on top of its categories.
+    @State private var listPath: [Goal] = []
     /// Right column.
     @State private var detail: Goal?
     @State private var detailPath: [Goal] = []
     @State private var width: CGFloat = 0
 
     private var wide: Bool { width >= 860 }
-    /// Three columns only with room for real titles; with an open sidebar the middle list opens on the right.
-    private var threeColumns: Bool { plan.threeColumns && width >= 1000 }
+    /// Nothing chosen yet: the categories fill the page.
+    private var isStart: Bool { plan.startsWide && listPath.isEmpty && detail == nil }
 
     /// The columns take the surface as their ground, as cards on the page.
     private var columnTheme: Theme {
@@ -90,9 +90,8 @@ struct PadColumnArea: View {
         Group {
             if wide {
                 HStack(spacing: 14) {
-                    leftColumn.frame(width: threeColumns ? max(236, width * 0.24) : max(320, width * 0.36))
-                    if threeColumns { middleColumn.frame(width: max(260, width * 0.3)) }
-                    rightColumn
+                    leftColumn.frame(maxWidth: isStart ? .infinity : max(320, width * 0.36))
+                    if !isStart { rightColumn }
                 }
                 .padding(.horizontal, 14)
                 .padding(.bottom, 14)
@@ -127,50 +126,48 @@ struct PadColumnArea: View {
             .padShadow(theme)
     }
 
-    /// The first list. Its stack stays empty: whatever it would push opens next to it.
+    /// The list. A category opens in place, an entry next to it.
     private var leftColumn: some View {
         card(
             NavigationStack(
                 path: Binding(
-                    get: { [Goal]() },
-                    set: { goals in if let g = goals.last { route(g) } })
-            ) {
-                plan.root
-                    .toolbarTitleDisplayMode(.inline)
-                    .navigationDestination(for: Goal.self) { _ in EmptyView() }
-            }
-            .environment(\.padOpenGoal, threeColumns ? middle : detail)
-        )
-    }
-
-    private var middleColumn: some View {
-        card(
-            NavigationStack(
-                path: Binding(
-                    get: { middlePath },
+                    get: { listPath },
                     set: { goals in
-                        if let g = goals.last, goals.count > middlePath.count, plan.isDetail(g) {
-                            open(g)
+                        if let g = goals.last, goals.count > listPath.count {
+                            route(g)
                         } else {
-                            middlePath = goals
+                            // Back: without a category the tiles return.
+                            withAnimation(.easeOut(duration: 0.25)) {
+                                listPath = goals
+                                if goals.isEmpty { closeDetail() }
+                            }
                         }
                     })
             ) {
-                Group {
-                    if let middle {
-                        GoalScreen(goal: middle)
-                    } else {
-                        placeholder("ipad.liste.kategorie")
+                plan.root
+                    .environment(\.padOpenCategory, isStart ? CategoryOpening { route($0) } : nil)
+                    .toolbarTitleDisplayMode(.inline)
+                    .toolbar {
+                        // An entry opened from the search or the daily dua: the way back to the tiles.
+                        if plan.startsWide, detail != nil, listPath.isEmpty {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button(localized("ipad.liste.kategoriler")) {
+                                    withAnimation(.easeOut(duration: 0.25)) { closeDetail() }
+                                }
+                            }
+                        }
                     }
-                }
-                .toolbarTitleDisplayMode(.inline)
-                .navigationDestination(for: Goal.self) {
-                    GoalScreen(goal: $0).toolbarTitleDisplayMode(.inline)
-                }
+                    .navigationDestination(for: Goal.self) {
+                        GoalScreen(goal: $0).toolbarTitleDisplayMode(.inline)
+                    }
             }
-            .id(middle)
             .environment(\.padOpenGoal, detail)
         )
+    }
+
+    private func closeDetail() {
+        detail = nil
+        detailPath = []
     }
 
     private var rightColumn: some View {
@@ -214,16 +211,23 @@ struct PadColumnArea: View {
     }
 
     private func route(_ g: Goal) {
-        if plan.isDetail(g) || !threeColumns {
+        if plan.isDetail(g) {
             open(g)
         } else {
             withAnimation(.easeOut(duration: 0.25)) {
-                middle = g
-                middlePath = []
-                detail = nil
-                detailPath = []
+                listPath.append(g)
+                closeDetail()
+                // A list of duas: the first one right away instead of an empty page next to it.
+                if case .duaList(let category) = g { detail = firstDua(category).map { .dua($0) } }
             }
         }
+    }
+
+    private func firstDua(_ category: String) -> String? {
+        let duas = contentProvider?.duas() ?? []
+        return duas.first {
+            category == "favori" ? store.isSaved($0.key.text) : $0.category == category
+        }?.slug
     }
 
     private func open(_ g: Goal) {
@@ -275,7 +279,7 @@ struct PadDiscoverScreen: View {
                 }
                 let extras = plugins.discoverTiles()
                 // In portrait the areas hidden from the top bar are reachable here too.
-                let count = 3 + (Backlog.prayerGuide ? 1 : 0) + extras.count + 1 + (tall ? 3 : 0)
+                let count = 4 + (Backlog.prayerGuide ? 1 : 0) + extras.count + 1 + (tall ? 3 : 0)
                 LazyVGrid(
                     columns: Array(
                         repeating: GridItem(.flexible(), spacing: 14),
@@ -293,6 +297,15 @@ struct PadDiscoverScreen: View {
                     tile(
                         .collections, "koleksiyon.ekran", sub: localized("ipad.entdecken.sammlungen"),
                         icon: "folder", delay: 0.14)
+                    if let library = plugins.libraryEntry() {
+                        tileLink(
+                            goal: library.goal, title: localized(key: library.titleKey),
+                            sub: localized(key: library.subKey), icon: library.icon, delay: 0.18)
+                    } else {
+                        tile(
+                            .freeBooks, "kitaplik.baslik", sub: localized("kesfet.kitaplik.alt"),
+                            icon: "books.vertical", delay: 0.18)
+                    }
                     tile(
                         .divineName, "sekme.esma", sub: localized("kesfet.esma.alt"),
                         icon: AppTab.divineNames.icon, delay: 0.21)

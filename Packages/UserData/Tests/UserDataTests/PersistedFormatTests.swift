@@ -77,7 +77,7 @@ import Testing
             "arapcaBoyut", "okunusBoyut", "mealBoyut", "okunusGoster", "mealler", "tecvid", "mushafTecvid",
             "mushafFassung", "mushaftaAc", "okunusDili", "tefsirDili", "kari", "aktifHatim", "canliEtkinlik",
             "kelimeMeali", "pusulaStili", "kibleBaslangici", "kibleSonGorunum", "quizHedef", "quizNiyet",
-            "sohbetDublaj", "duelloAdi", "kerahatHatirlat",
+            "sohbetDublaj", "duelloAdi", "kerahatHatirlat", "arkaPlanKonum", "oncekiKonum", "reddedilenKonum",
         ].map { "ayar." + $0 }
         expectLiterals(keys + ["varsayilan", "alafasy"], in: goldenSourceText())
     }

@@ -3763,15 +3763,39 @@
           }
         },
         "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Duas"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Dua"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Duas"
+                }
+              }
+            }
           }
         },
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld duas"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dua"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld duas"
+                }
+              }
+            }
           }
         }
       }
@@ -5640,29 +5664,6 @@
         }
       }
     },
-    "gunun_ayeti %@ %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Günün ayeti · %1$@ %2$lld"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vers des Tages · %1$@ %2$lld"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verse of the day · %1$@ %2$lld"
-          }
-        }
-      }
-    },
     "hadis.aciklama": {
       "extractionState": "manual",
       "localizations": {
@@ -6647,19 +6648,19 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kur'an'dan dualar"
+            "value": "Kur'an'dan ve hadislerden"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Duas aus dem Koran"
+            "value": "Aus Koran und Sunna"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Duas from the Quran"
+            "value": "From the Quran and Sunnah"
           }
         }
       }
@@ -6752,52 +6753,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "With source, grade and explanation"
-          }
-        }
-      }
-    },
-    "kesfet.kible.alt": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pusula ve harita"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kompass und Karte"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compass and map"
-          }
-        }
-      }
-    },
-    "kesfet.kuran.alt": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oku, dinle, ezberle"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lesen, hören, auswendig lernen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read, listen, memorise"
           }
         }
       }
@@ -8684,75 +8639,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't find your location. Try again outdoors or search for your city."
-          }
-        }
-      }
-    },
-    "konum.degisti %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yeni konum: %@. Vakitleri güncelleyelim mi?"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neuer Ort: %@. Zeiten anpassen?"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New location: %@. Update the times?"
-          }
-        }
-      }
-    },
-    "konum.degisti.evet": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Güncelle"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anpassen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Update"
-          }
-        }
-      }
-    },
-    "konum.degisti.hayir": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Şimdi değil"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht jetzt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not now"
           }
         }
       }
@@ -11529,7 +11415,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf Deutsch gibt es diesen Tefsir nicht; gezeigt wird die englische Fassung. Die Sprache lässt sich in den Leseeinstellungen ändern."
+            "value": "Auf Deutsch gibt es diesen Tafsir nicht; gezeigt wird die englische Fassung. Die Sprache lässt sich in den Leseeinstellungen ändern."
           }
         },
         "en": {
@@ -11552,7 +11438,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf Deutsch gibt es diesen Tefsir nicht; gezeigt wird die türkische Fassung. Die Sprache lässt sich in den Leseeinstellungen ändern."
+            "value": "Auf Deutsch gibt es diesen Tafsir nicht; gezeigt wird die türkische Fassung. Die Sprache lässt sich in den Leseeinstellungen ändern."
           }
         },
         "en": {
@@ -11575,7 +11461,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprache des Tefsir"
+            "value": "Sprache des Tafsir"
           }
         },
         "en": {
@@ -21649,7 +21535,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diyanet-Meal"
+            "value": "Diyanet-Übersetzung"
           }
         },
         "en": {
@@ -22426,7 +22312,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meal"
+            "value": "Übersetzung"
           }
         },
         "en": {
@@ -22449,7 +22335,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meal anzeigen"
+            "value": "Übersetzung anzeigen"
           }
         },
         "en": {
@@ -23093,7 +22979,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meal der Seite"
+            "value": "Übersetzung der Seite"
           }
         },
         "en": {
@@ -23381,7 +23267,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuma · %1$@ %2$@"
+            "value": "%1$@ · %2$@"
           }
         }
       }
@@ -23668,7 +23554,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meal: %@"
+            "value": "Übersetzung: %@"
           }
         },
         "en": {
@@ -23842,29 +23728,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Soldan bir kayıt seç."
-          }
-        }
-      }
-    },
-    "ipad.liste.kategorie": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wähle eine Kategorie."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a category."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir kategori seç."
           }
         }
       }
@@ -24371,6 +24234,1225 @@
           "stringUnit": {
             "state": "translated",
             "value": "Okumaya devam"
+          }
+        }
+      }
+    },
+    "konum.guncellendi %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konumun güncellendi: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Ort ist jetzt: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your location is now: %@"
+          }
+        }
+      }
+    },
+    "konum.guncellendi.tamam": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamam"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "konum.guncellendi.geri_al": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri al"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückgängig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        }
+      }
+    },
+    "konum.arka_plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka planda güncelle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Hintergrund aktualisieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update in the background"
+          }
+        }
+      }
+    },
+    "konum.arka_plan.alt": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir şehre gittiğinde vakitler, widget ve bildirimler uygulamayı açmadan yenilenir. Sürekli GPS kullanılmaz."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bist du in einer anderen Stadt, ziehen Zeiten, Widget und Mitteilungen nach, ohne dass du die App öffnest. Ohne dauerhaftes GPS."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you are in another city, times, widget and notifications follow without opening the app. No constant GPS."
+          }
+        }
+      }
+    },
+    "konum.arka_plan.izin": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bunun için konum izni „Her Zaman“ olmalı. Ayarları aç"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dafür braucht es den Standortzugriff „Immer“. Einstellungen öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This needs location access set to “Always”. Open Settings"
+          }
+        }
+      }
+    },
+    "gizlilik.konum_arka": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka planda güncelleme kapalıdır. Açarsan iOS, büyük konum değişikliklerinde uygulamayı kısa süre uyandırır; konumun yine cihazında kalır."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aktualisierung im Hintergrund ist aus. Schaltest du sie ein, weckt iOS die App bei größeren Ortswechseln kurz auf; dein Standort bleibt auch dann auf dem Gerät."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Background updates are off. If you turn them on, iOS briefly wakes the app after larger moves; your location still stays on your device."
+          }
+        }
+      }
+    },
+    "gizlilik.islamhouse": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir kitabı açtığında dosya doğrudan IslamHouse.com'dan, İngilizce sesli meal QuranEnc.com'dan indirilir."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnest du ein Buch, kommt die Datei direkt von IslamHouse.com; die englische Übersetzung zum Anhören kommt von QuranEnc.com."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you open a book, the file comes straight from IslamHouse.com; the spoken English translation comes from QuranEnc.com."
+          }
+        }
+      }
+    },
+    "dua.hadis.baslik": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hadislerde dua ve zikir"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duas und Dhikr aus der Sunna"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duas and dhikr from the Sunnah"
+          }
+        }
+      }
+    },
+    "dua.hadis.bilgi": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dua ve zikir hakkında"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über Dua und Dhikr"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About dua and dhikr"
+          }
+        }
+      }
+    },
+    "dua.hadis.301": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabah ve akşam"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgens und abends"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning and evening"
+          }
+        }
+      }
+    },
+    "dua.hadis.465": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namazda ve namazdan sonra"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Gebet und danach"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In prayer and after it"
+          }
+        }
+      }
+    },
+    "dua.hadis.303": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eve girerken ve çıkarken"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu Hause ankommen und losgehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entering and leaving home"
+          }
+        }
+      }
+    },
+    "dua.hadis.306": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camiye girerken ve çıkarken"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moschee betreten und verlassen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entering and leaving the mosque"
+          }
+        }
+      }
+    },
+    "dua.hadis.307": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıkıntılı zamanlarda"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In schweren Zeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In hard times"
+          }
+        }
+      }
+    },
+    "dua.hadis.308": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çeşitli durumlarda"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu verschiedenen Anlässen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On different occasions"
+          }
+        }
+      }
+    },
+    "dua.hadis.302": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her zaman"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jederzeit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At any time"
+          }
+        }
+      }
+    },
+    "dua.hadis.313": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sünnette geçen dualar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überlieferte Duas"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reported duas"
+          }
+        }
+      }
+    },
+    "dua.hadis.299": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peygamberimizin zikri"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie der Prophet Allahs gedachte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How the Prophet remembered Allah"
+          }
+        }
+      }
+    },
+    "dua.hadis.300": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zikrin faydaları"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was Dhikr bewirkt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benefits of dhikr"
+          }
+        }
+      }
+    },
+    "dua.hadis.311": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dua etme adabı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie man Dua macht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manners of dua"
+          }
+        }
+      }
+    },
+    "dua.hadis.312": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duanın kabulü"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wann Duas angenommen werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When duas are answered"
+          }
+        }
+      }
+    },
+    "kesfet.kitaplik.alt": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IslamHouse'tan, PDF olarak"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von IslamHouse, als PDF"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From IslamHouse, as PDF"
+          }
+        }
+      }
+    },
+    "kitaplik.baslik": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ücretsiz kitaplar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freie Bücher"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free books"
+          }
+        }
+      }
+    },
+    "kitaplik.aciklama": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir kitaba dokun, indirilsin. Sonra internetsiz de okuyabilirsin."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe ein Buch an, dann wird es geladen. Danach liest du es auch ohne Internet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a book to load it. After that you can read it offline too."
+          }
+        }
+      }
+    },
+    "kitaplik.bos": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dilde henüz kitap yok."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In dieser Sprache gibt es noch keine Bücher."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No books in this language yet."
+          }
+        }
+      }
+    },
+    "kitaplik.kaynak": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynak: IslamHouse.com. Kitaplar değiştirilmeden gösterilir ve bizim tarafımızdan incelenmedi. İbadet konularında mezhebine göre farklılıklar olabilir; emin değilsen bir hocaya sor."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelle: IslamHouse.com. Die Bücher werden unverändert gezeigt und sind von uns nicht geprüft. Beim Gebet und anderen Themen kann deine Rechtsschule abweichen; frag im Zweifel einen Gelehrten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source: IslamHouse.com. Books are shown unchanged and have not been reviewed by us. On prayer and other matters your school of law may differ; if unsure, ask a scholar."
+          }
+        }
+      }
+    },
+    "kitaplik.indirildi": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndirildi"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geladen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloaded"
+          }
+        }
+      }
+    },
+    "kitaplik.hata.baslik": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kitap açılamadı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buch lässt sich nicht öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open the book"
+          }
+        }
+      }
+    },
+    "kitaplik.hata": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İnternet bağlantını kontrol edip tekrar dene."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüf deine Verbindung und versuch es noch mal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your connection and try again."
+          }
+        }
+      }
+    },
+    "kitaplik.tekrar": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekrar dene"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch mal versuchen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "kitaplik.konu.dua": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dua ve zikir"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dua und Dhikr"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dua and dhikr"
+          }
+        }
+      }
+    },
+    "kitaplik.konu.namaz": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namaz ve abdest"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebet und Waschung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prayer and wudu"
+          }
+        }
+      }
+    },
+    "kitaplik.konu.oruc": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oruç ve zekât"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasten und Zakat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasting and zakat"
+          }
+        }
+      }
+    },
+    "kitaplik.konu.hac": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hac, umre ve yolculuk"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hadsch, Umra und Reisen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hajj, umrah and travel"
+          }
+        }
+      }
+    },
+    "kitaplik.konu.hadis": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hadis"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hadith"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hadith"
+          }
+        }
+      }
+    },
+    "kitaplik.konu.siyer": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siyer ve sahabe"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leben des Propheten und Gefährten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Life of the Prophet and companions"
+          }
+        }
+      }
+    },
+    "kitaplik.konu.peygamberler": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peygamber kıssaları"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschichten der Propheten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stories of the prophets"
+          }
+        }
+      }
+    },
+    "kitaplik.konu.kuran": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kur'an ve tecvid"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koran und Tadschwid"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quran and tajweed"
+          }
+        }
+      }
+    },
+    "kitaplik.konu.islam": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İslam'a giriş"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstieg in den Islam"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduction to Islam"
+          }
+        }
+      }
+    },
+    "kitaplik.konu.ahlak": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aile ve ahlak"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Familie und Charakter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Family and character"
+          }
+        }
+      }
+    },
+    "kuran.meal.ortak %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld–%2$lld. ayetlerin ortak meali"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemeinsame Übersetzung der Verse %1$lld–%2$lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verses %1$lld–%2$lld translated together"
+          }
+        }
+      }
+    },
+    "kuran.meal.ortak.bak %lld %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meali %1$lld. ayette: %2$lld–%3$lld birlikte çevrilmiş"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersetzung steht bei Vers %1$lld: %2$lld–%3$lld sind zusammen übersetzt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation at verse %1$lld: %2$lld–%3$lld are translated together"
+          }
+        }
+      }
+    },
+    "kuran.meal.acik": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgeklappt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        }
+      }
+    },
+    "kuran.meal.kapali": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapalı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugeklappt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        }
+      }
+    },
+    "gunun_ayeti %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Günün ayeti · %1$@ %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vers des Tages · %1$@ %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verse of the day · %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "kible.kuzey_yok": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusula gerçek kuzeyi bulamıyor, bunun için konum iznine ihtiyacı var. İzin verene kadar güneşi ya da haritayı kullan."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kompass findet den wahren Norden nicht, dafür braucht er deinen Standort. Nutz bis dahin die Sonne oder die Karte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The compass cannot find true north, it needs your location for that. Until then use the sun or the map."
+          }
+        }
+      }
+    },
+    "veri.gecici.baslik": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtların şu an açılamıyor"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Daten lassen sich gerade nicht öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data cannot be opened right now"
+          }
+        }
+      }
+    },
+    "veri.gecici.metin": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notların ve okuma yerin silinmedi. Ama şimdi yazdıkların uygulama kapanınca kaybolur. Uygulamayı kapatıp yeniden aç."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Notizen und dein Lesestand sind nicht gelöscht. Was du jetzt schreibst, geht aber beim Schließen verloren. Schließ die App und öffne sie neu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your notes and reading position are not deleted. But whatever you write now is lost when the app closes. Close the app and open it again."
+          }
+        }
+      }
+    },
+    "veri.gecici.tamam": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamam"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "kuran.ses.indirilemedi": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndirilemedi, tekrar dene"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laden abgebrochen, noch mal versuchen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download failed, try again"
+          }
+        }
+      }
+    },
+    "bugun.bugun": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        }
+      }
+    },
+    "ipad.liste.kategoriler": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategoriler"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategorien"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Categories"
           }
         }
       }

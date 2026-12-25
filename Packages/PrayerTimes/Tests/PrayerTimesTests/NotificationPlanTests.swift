@@ -30,6 +30,16 @@ import Testing
         #expect(Set(s.notifications.map(\.identifier)).count == s.notifications.count)
     }
 
+    /// The full adhan reaches only seven days: the reminder has to come before that end.
+    @Test func reminderComesBeforeTheAdhanEnds() async throws {
+        let t = try await table()
+        let now = t.days[0][.imsak] - 60
+        let end = t.days[0].day.added(7)
+        let s = NotificationPlan.schedule(table: t, settings: [:], now: now, alarmsUntil: end)
+        let reminder = try #require(s.notifications.first { $0.kind == .reminder })
+        #expect(Day(reminder.time, timeZoneIdentifier: Location.sample.timeZone) == end.added(-2))
+    }
+
     @Test func defaultFivePrayers() async throws {
         let t = try await table()
         let s = NotificationPlan.schedule(table: t, settings: [:], now: t.days[0][.imsak] - 60)

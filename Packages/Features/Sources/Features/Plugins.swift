@@ -23,8 +23,10 @@ public protocol Plugin: Sendable {
     @MainActor func route(_ parts: [String]) -> Goal?
     /// Rows of this plugin in the iPad sidebar, group „Medien“.
     @MainActor func sidebarEntries() -> [PluginSidebarEntry]
-    /// Tiles of this plugin in Entdecken on the iPad.
+    /// Tiles of this plugin in Keşfet.
     @MainActor func discoverTiles() -> [PluginSidebarEntry]
+    /// A library of its own: it stands in Keşfet in place of the free books and leads to them.
+    @MainActor func libraryEntry() -> PluginSidebarEntry?
 }
 
 extension Plugin {
@@ -36,6 +38,7 @@ extension Plugin {
     @MainActor public func route(_ parts: [String]) -> Goal? { nil }
     @MainActor public func sidebarEntries() -> [PluginSidebarEntry] { [] }
     @MainActor public func discoverTiles() -> [PluginSidebarEntry] { [] }
+    @MainActor public func libraryEntry() -> PluginSidebarEntry? { nil }
 }
 
 /// A further tafsir source: identifier (stored under `tefsir.kaynak`) and catalog key of its name.
@@ -53,8 +56,6 @@ public struct TafsirSource: Hashable, Sendable {
 public enum Slot: Hashable, Sendable {
     /// Button next to the search in Keşfet.
     case discoverAsk
-    /// Rows in the lower Keşfet section.
-    case discoverRows
     /// Sections in Ayarlar.
     case settingsSections
     /// Rows inside the collapsed advanced settings.
@@ -128,6 +129,7 @@ public struct Plugins: Sendable {
 
     @MainActor func sidebarEntries() -> [PluginSidebarEntry] { list.flatMap { $0.sidebarEntries() } }
     @MainActor func discoverTiles() -> [PluginSidebarEntry] { list.flatMap { $0.discoverTiles() } }
+    @MainActor func libraryEntry() -> PluginSidebarEntry? { list.lazy.compactMap { $0.libraryEntry() }.first }
 
     /// Areas without their own package always exist; Sohbet only with a plugin that provides it.
     @MainActor public func provides(_ tab: AppTab) -> Bool {

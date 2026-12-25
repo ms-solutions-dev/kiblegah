@@ -18,6 +18,6 @@ let package = Package(
         .target(
             name: "UserData",
             dependencies: ["Core"]),
-        .testTarget(name: "UserDataTests", dependencies: ["UserData"]),
+        .testTarget(name: "UserDataTests", dependencies: ["UserData"], exclude: ["Veri"]),
     ]
 )

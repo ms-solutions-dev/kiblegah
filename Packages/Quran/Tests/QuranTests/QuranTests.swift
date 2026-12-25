@@ -72,7 +72,7 @@ import Testing
         #expect(WordTimings.word(z[1]!, ms: 10) == nil)
         #expect(WordTimings.word(z[1]!, ms: 820) == 3)
         #expect(
-            Reciter.all.allSatisfy { $0.qcID != nil || $0.fullSurah != nil }
+            Reciter.catalog.allSatisfy { $0.qcID != nil || $0.fullSurah != nil }
                 && Reciter.find("alafasy").qcID == 7)
     }
 }
@@ -90,6 +90,12 @@ import Testing
         #expect(d.downloaded().first?.surah == 1)
         d.delete(k, surah: 1, verseCount: 2)
         #expect(d.status(k, surah: 1, verseCount: 2) == .yok)
+        // Only the Besmele of another surah: that is no downloaded Fâtiha.
+        try Data([1]).write(to: d.local(k, surah: 1, verse: 1))
+        try Data([1]).write(to: d.local(k, surah: 112, verse: 1))
+        #expect(d.downloaded().map(\.surah) == [112])
+        d.deleteAll(k)
+        #expect(d.downloaded().isEmpty && d.states.isEmpty)
     }
 }
 
@@ -185,11 +191,20 @@ import Testing
         #expect(Reciter.find("alafasy").surahFile(1) == nil)
     }
 
+    /// The read-aloud translation is selectable, but duas and memorizing stay Arabic.
+    @Test func readAloudTranslation() {
+        #expect(
+            Reciter.find("rowwad-en").remote(surah: 2, verse: 255).absoluteString
+                == "https://d.quranenc.com/data/audio/english_rwwad/002255.mp3")
+        #expect(Reciter.recitation("rowwad-en") == .standard)
+        #expect(Reciter.recitation("sudais").id == "sudais")
+    }
+
     /// Without the switch (Store, Preview) there is only the catalog; a stored extra reciter
     /// falls back to the default instead of loading from its source.
     @Test func extraRecitersOnlyWithSwitch() {
         #expect(!FeatureFlags.enabled.contains(.extraReciters))
-        #expect(Reciter.all == Reciter.catalog)
+        #expect(Reciter.all == Reciter.catalog + Reciter.meanings)
         #expect(Reciter.catalog.allSatisfy { $0.fullSurah == nil })
         #expect(Reciter.find("okasha") == Reciter.standard)
     }

@@ -364,7 +364,13 @@ struct PadVerseWidget: View {
     let verse: VerseSnapshot.DailyEntry
     let extraLarge: Bool
 
-    private var reference: String { verse.link?.lastPathComponent ?? "" }
+    /// „2:45“, or „2:45–46“ when the translation joins two verses (the link opens the first).
+    private var reference: String {
+        guard let link = verse.link?.lastPathComponent, let surah = link.split(separator: ":").first,
+            let numbers = verse.title.split(separator: " ").last
+        else { return "" }
+        return "\(surah):\(numbers)"
+    }
 
     /// „Al-Baqara 2“ from the snapshot becomes „Al-Baqara 2:2“.
     private var fullReference: String {

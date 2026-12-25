@@ -8,6 +8,7 @@ import Quran
 import SwiftData
 import SwiftUI
 import UserData
+import UserNotifications
 
 #if DEBUG
     import CoreData
@@ -18,12 +19,10 @@ import UserData
 /// Entry point: register fonts, provide settings and router, resolve the theme.
 @main
 struct KiblegahApp: App {
-    @State private var settings = KiblegahApp.openSettings()
+    @State private var settings: AppSettings
     @State private var router: Router
     /// Diyanet's place list from the bundle: offline place search and Diyanet's coordinate per İlçe.
-    @State private var prayerTimes = PrayerTimeModel(
-        districts: Bundle.main.url(forResource: "Paketler", withExtension: nil)
-            .flatMap { DistrictPack.find(folders: [$0]) })
+    @State private var prayerTimes: PrayerTimeModel
     @State private var store = KiblegahApp.openStore()
     @State private var audioStore: AudioStore
     @State private var player: RecitationPlayer
@@ -42,6 +41,14 @@ struct KiblegahApp: App {
     init() {
         // Before anything else: older settings from `standard` into the App Group.
         GroupDefaults.migrate()
+        let settings = Self.openSettings()
+        _settings = State(initialValue: settings)
+        let prayerTimes = PrayerTimeModel(
+            districts: Bundle.main.url(forResource: "Paketler", withExtension: nil)
+                .flatMap { DistrictPack.find(folders: [$0]) })
+        _prayerTimes = State(initialValue: prayerTimes)
+        // Here and not in a view: after a change of place iOS starts the app without a screen.
+        prayerTimes.connectMonitor(settings)
             let e = Plugins()
         plugins = e
         // Tabs and jump targets follow the areas this app target ships with.
@@ -54,6 +61,34 @@ struct KiblegahApp: App {
         // Widget „Kur'an dinle“: the button must find the player even without a scene ().
         ListenWidgetWriter.connect(o, contentProvider: contentProvider)
         Self.registerSpotlight()
+        UNUserNotificationCenter.current().delegate = NotificationResponder.shared
+        _startedLocked = State(initialValue: Self.isGroupLocked())
+    }
+
+    /// Started before the first unlock after a restart (iOS wakes the app for a change of place): then the
+    /// settings read as empty and the user data cannot be opened.
+    @State private var startedLocked: Bool
+
+    /// Whether the settings file of the App Group exists but cannot be read yet.
+    static func isGroupLocked() -> Bool {
+        guard
+            let file = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: AppSettings.appGroup)?
+                .appending(path: "Library/Preferences/\(AppSettings.appGroup).plist"),
+            FileManager.default.fileExists(atPath: file.path(percentEncoded: false))
+        else { return false }
+        return (try? Data(contentsOf: file)) == nil
+    }
+
+    /// The first screen after such a start: read everything again, otherwise onboarding appeared and
+    /// overwrote place and switches.
+    private func recoverAfterUnlock() {
+        guard startedLocked, !Self.isGroupLocked() else { return }
+        startedLocked = false
+        settings = Self.openSettings()
+        store = Self.openStore()
+        prayerTimes.connectMonitor(settings)
+        Task { await prayerTimes.start(settings) }
     }
 
     /// Spotlight finds apps only by display name, and the matching does not fold ı to i: „kiblegah“
@@ -178,6 +213,11 @@ struct KiblegahApp: App {
                 .environment(\.contentProvider, contentProvider)
                 .environment(\.wordByWord, wordByWord)
                 .plugins(plugins)
+                .onAppear {
+                    recoverAfterUnlock()
+                    NotificationResponder.shared.connect { router.open(url: $0, tabs: settings.tabs) }
+                }
+                .modifier(TransientStoreNotice(isTransient: store.isTransient))
                 .onOpenURL { url in
                     router.open(url: url, tabs: settings.tabs)
                 }
@@ -206,6 +246,15 @@ struct KiblegahApp: App {
                         if let m = UserDefaults.standard.string(forKey: "acilis"), let url = URL(string: m) {
                             router.open(url: url, tabs: settings.tabs)
                         }
+                        // Jumps with the reader already open: `-acilisReihe 2:45,2:255`, one every six seconds.
+                        for k in (UserDefaults.standard.string(forKey: "acilisReihe") ?? "").split(
+                            separator: ",")
+                        {
+                            try? await Task.sleep(for: .seconds(6))
+                            if let url = URL(string: "kiblegah://kuran/\(k)") {
+                                router.open(url: url, tabs: settings.tabs)
+                            }
+                        }
                     }
                 #endif
         }
@@ -222,6 +271,8 @@ private struct ThemedRoot: View {
     @Environment(PrayerTimeModel.self) private var prayerTimes
     @Environment(\.colorScheme) private var system
     @Environment(\.scenePhase) private var phase
+    /// Advances every minute while the app is open, so that „vakte göre“ follows Akşam and Güneş.
+    @State private var time = Date.now
 
     var body: some View {
         RootView()
@@ -231,11 +282,42 @@ private struct ThemedRoot: View {
             .theme(
                 Theme.parse(
                     appearance: settings.appearance, largeAndSimple: settings.largeAndSimple,
-                    systemDark: system == .dark, isNight: prayerTimes.isNight(), palette: settings.palette)
+                    systemDark: system == .dark, isNight: prayerTimes.isNight(time), palette: settings.palette
+                )
             )
             .task(id: phase) {
                 if phase == .active { await prayerTimes.start(settings) }
                 if phase == .background { BackgroundRefresh.schedule() }
+            }
+            .task(id: phase) {
+                guard phase == .active else { return }
+                time = .now
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(60))
+                    guard !Task.isCancelled else { return }
+                    let newDay = !Calendar.current.isDate(time, inSameDayAs: .now)
+                    let nightBefore = prayerTimes.isNight(time)
+                    // Only touch the state when something follows from it: every change redraws the root.
+                    if newDay || prayerTimes.isNight() != nightBefore { time = .now }
+                    // An iPad on the wall never leaves the foreground: roll the plan forward here.
+                    if newDay { await prayerTimes.start(settings) }
+                }
+            }
+    }
+}
+
+/// The user data could not be opened: say so instead of letting notes vanish silently.
+private struct TransientStoreNotice: ViewModifier {
+    let isTransient: Bool
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { shown = isTransient }
+            .alert(localized("veri.gecici.baslik"), isPresented: $shown) {
+                Button(localized("veri.gecici.tamam"), role: .cancel) {}
+            } message: {
+                Text(app: "veri.gecici.metin")
             }
     }
 }
@@ -245,7 +327,7 @@ enum BackgroundRefresh {
     static let identifier = "dev.ms-solutions.kiblegah.yenile"
 
     @MainActor static func run(prayerTimes: PrayerTimeModel, settings: AppSettings) async {
-        await prayerTimes.start(settings)
+        await prayerTimes.start(settings, background: true)
         schedule()
     }
 

@@ -230,6 +230,7 @@ struct QuranScreen: View {
                 .rotationEffect(.degrees(-90))
             Text(min(max(ratio, 0), 1), format: .percent.precision(.fractionLength(0)))
                 .typography(.emphasized).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.4).frame(width: 56)
         }
         .frame(width: 76, height: 76)
     }
@@ -309,12 +310,11 @@ struct QuranScreen: View {
             Section {
                 ForEach(g.items, id: \.0) { a, s, n, _ in
                     NavigationLink(value: Goal.verse(a)) {
+                        let m = translation.flatMap { contentProvider.translation(a, pack: $0) }
                         SavedRow(
                             verse: n, surah: savedByDate ? contentProvider.surah(s) : nil,
                             arabic: contentProvider.verse(a)?.text ?? "",
-                            translation: translation.flatMap {
-                                contentProvider.translation(a, pack: $0)?.text
-                            } ?? "")
+                            translation: m?.text ?? "", shared: m?.shared)
                     }
                     .swipeActions {
                         Button(localized("kuran.indirilenler.sil"), role: .destructive) {
@@ -433,6 +433,7 @@ struct SavedRow: View {
     let surah: Surah?
     let arabic: String
     let translation: String
+    var shared: ClosedRange<Int>? = nil
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -448,6 +449,7 @@ struct SavedRow: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .environment(\.layoutDirection, .rightToLeft)
                 if !translation.isEmpty {
+                    SharedTranslationNote(shared: shared)
                     Text(verbatim: translation).typography(.secondary).foregroundStyle(theme.colors.text2)
                         .lineLimit(
                             2)

@@ -24,6 +24,9 @@ public enum Goal: Hashable, Sendable {
     case hadithCategory(Int, String)
     case hadithDetail(Int)
     case collections
+    /// Free books (IslamHouse.com) and one of them.
+    case freeBooks
+    case freeBook(Int)
     case readingGoals
     case talks
     /// Storage management (Ayarlar).
@@ -210,6 +213,12 @@ public struct PluginGoal: Hashable, Sendable {
             }
         case "kesfet": selected = .discover; path[.discover] = []
         case "takvim": open(.calendar, tabs: tabs)
+        case "kitaplik":
+            if let n = parts.dropFirst().first.flatMap({ Int($0) }) {
+                open(.freeBook(n), tabs: tabs)
+            } else {
+                open(.freeBooks, tabs: tabs)
+            }
         case "rehber":
             if Backlog.prayerGuide {
                 open(.guide, tabs: tabs)
@@ -248,7 +257,7 @@ public struct PluginGoal: Hashable, Sendable {
         case .dhikrDivineName: .dhikr
         case .guide, .guideStep, .calendar, .search: .discover
         case .hadith, .hadithCategory, .hadithDetail: .hadith
-        case .collections, .collection, .searchQuery, .section: .discover
+        case .collections, .collection, .searchQuery, .section, .freeBooks, .freeBook: .discover
         case .plugin(let p): p.area
         case .quiz, .quizGame, .quizPractice, .quizDuello, .quizHistory: .quiz
         case .quizSettings: .discover

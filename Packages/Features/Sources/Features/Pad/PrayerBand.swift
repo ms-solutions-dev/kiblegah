@@ -246,7 +246,7 @@ struct PrayerBell: View {
             NotificationManager.save(all, settings)
             Task {
                 if notification.allowed == .notDetermined { await notification.requestPermission() }
-                await notification.schedule(table: prayerTimes.table, settings: settings)
+                await prayerTimes.settingsChanged(settings)
             }
         } label: {
             Image(systemName: "bell")

@@ -165,6 +165,8 @@ public struct GoalScreen: View {
         case .guide: GuideScreen()
         case .guideStep(let k): GuideStepScreen(sectionID: k)
         case .calendar: CalendarScreen()
+        case .freeBooks: LibraryScreen()
+        case .freeBook(let n): LibraryBookScreen(identifier: n)
         case .search: SearchScreen()
         case .searchQuery(let q): SearchScreen(start: q)
         case .dua(let slug): DuaDetailScreen(slug: slug)
@@ -186,7 +188,10 @@ public struct GoalScreen: View {
 }
 
 extension AppTab {
-    var titleKey: LocalizedStringKey {
+    var titleKey: LocalizedStringKey { LocalizedStringKey(titleName) }
+
+    /// The catalog key of the title as text.
+    var titleName: String {
         switch self {
         case .prayerTimes: "sekme.vakit"
         case .qibla: "sekme.kible"
@@ -246,9 +251,11 @@ struct QuranGoal: View {
         if PadLayout.isPad, sizeClass == .regular {
             PadQuranScreen(start: key, opensBook: settings.openInMushaf)
         } else if settings.openInMushaf, let contentProvider, let n = Self.page(key, contentProvider) {
-            MushafScreen(start: n)
+            MushafScreen(start: n, mark: key).id(key)
         } else {
-            ReaderScreen(start: key)
+            // A new target is a new reader: with one already open, the old state kept its position and the
+            // jump ended at the beginning of the surah.
+            ReaderScreen(start: key).id(key)
         }
     }
 

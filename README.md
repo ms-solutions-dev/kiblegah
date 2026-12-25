@@ -87,7 +87,7 @@ Prayer times, the qibla and the texts in the content packs work without a connec
 
 ### Is my location sent anywhere?
 
-No. Your location is only used on the device to compute prayer times and the qibla. There are no ads, no analytics and no account with us.
+Not to us. Your location is used on the device to compute prayer times and the qibla; for the place name, iOS asks Apple Maps. There are no ads, no analytics and no account with us.
 
 ### Which languages are supported?
 
@@ -161,7 +161,7 @@ More in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Privacy
 
-Your location is used on the device to compute prayer times and the qibla; it is not sent anywhere. Kıblegâh has no analytics, no tracking and no account with us. Bookmarks, notes and progress stay on your device, or in your private iCloud database if you turn on sync. When you play recitations or open word meanings, the app loads them from the Quran Foundation's servers.
+Your location is used on the device to compute prayer times and the qibla. Only to find the place name does iOS ask Apple Maps. Following your location while the app is closed is off unless you turn it on. Kıblegâh has no analytics, no tracking and no account with us. Bookmarks, notes and progress stay on your device, or in your private iCloud database if you turn on sync. When you play recitations or open word meanings, the app loads them from the Quran Foundation's servers. Books come straight from IslamHouse.com, the spoken English translation from QuranEnc.com.
 
 ## Contributing
 
@@ -172,7 +172,7 @@ Bug reports and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md
 ## Credits
 
 - Quran text: [Tanzil.net](https://tanzil.net) (CC BY 3.0); tajweed data: [cpfair/quran-tajweed](https://github.com/cpfair/quran-tajweed) (CC BY 4.0)
-- Translations and tafsir: [QuranEnc.com](https://quranenc.com); hadith: [HadeethEnc.com](https://hadeethenc.com); names of Allah: Wikipedia (CC BY-SA 4.0), Turkish meanings in our own wording (following Diyanet, the TDV İslâm Ansiklopedisi and others, independently reviewed)
+- Translations and tafsir: [QuranEnc.com](https://quranenc.com); hadith: [HadeethEnc.com](https://hadeethenc.com); books: [IslamHouse.com](https://islamhouse.com); names of Allah: Wikipedia (CC BY-SA 4.0), Turkish meanings in our own wording (following Diyanet, the TDV İslâm Ansiklopedisi and others, independently reviewed)
 - Recitations and word data: [Quran Foundation](https://quran.foundation)
 - Semantic search: [model2vec](https://github.com/MinishLab/model2vec), potion-multilingual-128M (MIT)
 - Typefaces: [Amiri](https://github.com/aliftype/amiri), [Fraunces](https://github.com/undercasetype/Fraunces), [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), SIL Open Font License 1.1

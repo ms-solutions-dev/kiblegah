@@ -29,9 +29,8 @@ struct SearchScreen: View {
                     ForEach(meaning) { s in
                         NavigationLink(value: Goal.verse(s.key)) {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(verbatim: verseName(s.key, contentProvider!)).typography(.footnote)
-                                    .foregroundStyle(
-                                        theme.colors.label)
+                                Text(verbatim: searchTitle(s, contentProvider)).typography(.footnote)
+                                    .foregroundStyle(theme.colors.label)
                                 Text(verbatim: s.text).typography(.secondary).lineLimit(3)
                             }
                         }
@@ -59,8 +58,13 @@ struct SearchScreen: View {
             let queryText = search
             let translation = meaningTranslation(search, contentProvider, settings)
             let known = Set(result.map(\.key))
+            // Only one translation per language has vectors; for the others it steps in.
+            let language = contentProvider.translations().first { $0.id == translation }?.language
+            let standard = contentProvider.translations(language: language).first?.id
             let yakin = await Task.detached(priority: .userInitiated) {
-                contentProvider.searchMeaning(queryText, pack: translation, limit: 12)
+                let own = contentProvider.searchMeaning(queryText, pack: translation, limit: 12)
+                guard own.isEmpty, let standard, standard != translation else { return own }
+                return contentProvider.searchMeaning(queryText, pack: standard, limit: 12)
             }.value
             guard !Task.isCancelled else { return }
             meaning = Array(yakin.filter { !known.contains($0.key) }.prefix(8))
@@ -80,11 +84,21 @@ struct SearchScreen: View {
     r.processString(queryText)
     if let (language, probability) = r.languageHypotheses(withMaximum: 1).first, probability > 0.6,
         let m = active.first(where: { $0.language == language.rawValue })
-            ?? contentProvider.packs.first(where: { $0.kind == "meal" && $0.language == language.rawValue })
+            ?? contentProvider.translations(language: language.rawValue).first
     {
         return m.id
     }
     return active.first?.id ?? ""
+}
+
+/// „Neml 27:20–21 · Diyanet İşleri Meali“: verse (or the verses translated together) and source of a hit.
+func searchTitle(_ s: SearchResult, _ contentProvider: (any ContentProvider)?) -> String {
+    guard case .verse(let su, let a) = s.key else { return s.key.text }
+    let name = contentProvider?.surah(su)?.name(language: translationLanguage()) ?? ""
+    let place = "\(name) \(verseReference(su, a, s.shared))"
+    guard s.kind != .verse, let source = contentProvider?.packs.first(where: { $0.id == s.pack })?.title
+    else { return place }
+    return "\(place) · \(source)"
 }
 
 /// Hits grouped by kind; also used in the Quran tab below the surah names.
@@ -136,10 +150,7 @@ struct SearchSections: View {
 
     private func title(_ s: SearchResult) -> String {
         switch s.key {
-        case .verse(let su, let a):
-            let name = contentProvider?.surah(su)?.name(language: translationLanguage()) ?? ""
-            let source = contentProvider?.packs.first { $0.id == s.pack }?.title ?? ""
-            return s.kind == .verse ? "\(name) \(su):\(a)" : "\(name) \(su):\(a) · \(source)"
+        case .verse: return searchTitle(s, contentProvider)
         case .dua(let slug):
             return contentProvider.flatMap { b in b.duas().first { $0.slug == slug }.map { duaSource($0, b) }
             }

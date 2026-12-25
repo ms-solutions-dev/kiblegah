@@ -30,6 +30,21 @@ struct DuaContentTests {
         #expect(DuaContent.translation(d, contentProvider, pack: "meal-tr-ozek")?.isEmpty == false)
     }
 
+    /// A meal that joins more verses than the dua has names them (Diyanet 26:75–89 around 26:83–85).
+    @Test func mealBeyondTheDuaNamesItsVerses() {
+        for d in contentProvider.duas() {
+            for pack in contentProvider.translations() {
+                let ranges = (d.first...d.end).compactMap {
+                    contentProvider.translation(.verse(surah: d.surah, verse: $0), pack: pack.id)?.shared
+                }
+                let beyond = ranges.contains { $0.lowerBound < d.first || $0.upperBound > d.end }
+                #expect(
+                    (DuaContent.translationReach(d, contentProvider, pack: pack.id) != nil) == beyond,
+                    "\(d.slug) \(pack.id)")
+            }
+        }
+    }
+
     @Test func duaVerseEndEndsEarlier() throws {
         let ibrahim = try #require(contentProvider.duas().first { $0.slug == "2-126" })
         let ar = DuaContent.arabic(ibrahim, contentProvider)

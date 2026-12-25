@@ -30,10 +30,16 @@ import Observation
     public var onboardingDone: Bool { didSet { save(onboardingDone, Keys.firstLaunch) } }
     /// The location for prayer time and Qibla; `nil` as long as none is chosen.
     public var location: Location? {
-        didSet { defaults.set(location.flatMap { try? JSONEncoder().encode($0) }, forKey: Keys.location) }
+        didSet { save(location, Keys.location) }
     }
     /// Track the location via GPS; off when a city was chosen by hand.
     public var automaticLocation: Bool { didSet { save(automaticLocation, Keys.automaticLocation) } }
+    /// Follow the location while the app is closed; needs the permission „Immer“.
+    public var backgroundLocation: Bool { didSet { save(backgroundLocation, Keys.backgroundLocation) } }
+    /// The place before the last automatic change, for the notice with „Geri al“; `nil` = nothing to show.
+    public var previousLocation: Location? { didSet { save(previousLocation, Keys.previousLocation) } }
+    /// An automatically adopted place the user took back.
+    public var declinedLocation: Location? { didSet { save(declinedLocation, Keys.declinedLocation) } }
     /// Diyanet coordinate of the İlçe (default) or own location; without a known İlçe always location.
     public var prayerTimeMethod: PrayerTimeMethod {
         didSet { save(prayerTimeMethod.rawValue, Keys.prayerTimeMethod) }
@@ -126,9 +132,10 @@ import Observation
         // iCloud is off by default and is chosen deliberately.
         iCloud = d.bool(forKey: Keys.iCloud)
         onboardingDone = d.bool(forKey: Keys.firstLaunch)
-        location = d.data(forKey: Keys.location).flatMap {
-            try? JSONDecoder().decode(Location.self, from: $0)
-        }
+        location = Self.place(d, Keys.location)
+        backgroundLocation = d.bool(forKey: Keys.backgroundLocation)
+        previousLocation = Self.place(d, Keys.previousLocation)
+        declinedLocation = Self.place(d, Keys.declinedLocation)
         automaticLocation = d.object(forKey: Keys.automaticLocation) as? Bool ?? true
         prayerTimeMethod =
             d.string(forKey: Keys.prayerTimeMethod).flatMap(PrayerTimeMethod.init(rawValue:)) ?? .diyanet
@@ -168,6 +175,14 @@ import Observation
 
     private func save(_ value: Any, _ key: String) { defaults.set(value, forKey: key) }
 
+    private func save(_ place: Location?, _ key: String) {
+        defaults.set(place.flatMap { try? JSONEncoder().encode($0) }, forKey: key)
+    }
+
+    private static func place(_ d: UserDefaults, _ key: String) -> Location? {
+        d.data(forKey: key).flatMap { try? JSONDecoder().decode(Location.self, from: $0) }
+    }
+
     enum Keys {
         static let readingPaper = "ayar.lesepapier"
         static let showTranslationInReader = "ayar.mealImLeser"
@@ -181,6 +196,9 @@ import Observation
         static let firstLaunch = "ayar.ilkAcilis"
         static let location = "ayar.konum"
         static let automaticLocation = "ayar.otomatikKonum"
+        static let backgroundLocation = "ayar.arkaPlanKonum"
+        static let previousLocation = "ayar.oncekiKonum"
+        static let declinedLocation = "ayar.reddedilenKonum"
         static let prayerTimeServer = "ayar.vakitSunucusu"
         static let notifications = "ayar.bildirimler"
         static let prayerTimeMethod = "ayar.vakitHesabi"

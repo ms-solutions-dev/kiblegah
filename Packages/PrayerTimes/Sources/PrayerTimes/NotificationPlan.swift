@@ -66,7 +66,7 @@ public enum NotificationPlan {
     public static func schedule(
         table: PrayerTimeTable, settings: [Prayer: NotificationSetting], now: Date,
         limit: Int = NotificationPlan.limit,
-        karahatBefore: Int = 0, karahatMinutes: Int = 45
+        karahatBefore: Int = 0, karahatMinutes: Int = 45, alarmsUntil: Day? = nil
     ) -> Outcome {
         var all: [ScheduledNotification] = []
         for g in table.days where karahatBefore > 0 {
@@ -117,7 +117,8 @@ public enum NotificationPlan {
             lastDay = table.lastDay ?? lastDay
         }
         // Reminder two days before the end, in the evening after Akşam, so it does not disturb the prayer.
-        let reminderDay = lastDay.added(-2)
+        // Whatever ends first counts: the notifications or the full adhan (`alarmsUntil`).
+        let reminderDay = min(lastDay, alarmsUntil ?? lastDay).added(-2)
         if let g = table.day(reminderDay) {
             let time = g[.maghrib].addingTimeInterval(30 * 60)
             if time > now {

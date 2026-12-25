@@ -302,16 +302,15 @@ struct VerseView: View {
                     }
                     .font(WidgetColor.font(10, .bold)).tracking(0.8).textCase(.uppercase)
                     .foregroundStyle(WidgetColor.label)
-                    Text(verbatim: a.arabic)
-                        .font(.custom(Typography.arabicFontName, fixedSize: 21))
-                        .foregroundStyle(WidgetColor.text)
-                        .multilineTextAlignment(.trailing)
-                        .environment(\.layoutDirection, .rightToLeft)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .lineLimit(2).minimumScaleFactor(0.7)
-                    Text(verbatim: a.translation)
-                        .font(WidgetColor.font(13)).foregroundStyle(WidgetColor.text)
-                        .lineLimit(3).minimumScaleFactor(0.85)
+                    // Quran text is never cut off: a verse too long for this size comes without its
+                    // Arabic, and only the translation may end in „…“ (the tap opens the whole verse).
+                    ViewThatFits(in: .vertical) {
+                        both(a, arabic: 21, translation: 13)
+                        both(a, arabic: 18, translation: 12)
+                        both(a, arabic: 16, translation: 11)
+                        translation(a, 13).fixedSize(horizontal: false, vertical: true)
+                        translation(a, 12)
+                    }
                     Spacer(minLength: 0)
                 }
             }
@@ -323,5 +322,25 @@ struct VerseView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func both(
+        _ a: VerseSnapshot.DailyEntry, arabic: CGFloat, translation size: CGFloat
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: a.arabic)
+                .font(.custom(Typography.arabicFontName, fixedSize: arabic))
+                .foregroundStyle(WidgetColor.text)
+                .multilineTextAlignment(.trailing)
+                .environment(\.layoutDirection, .rightToLeft)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            translation(a, size).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func translation(_ a: VerseSnapshot.DailyEntry, _ size: CGFloat) -> some View {
+        Text(verbatim: a.translation).font(WidgetColor.font(size)).foregroundStyle(WidgetColor.text)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

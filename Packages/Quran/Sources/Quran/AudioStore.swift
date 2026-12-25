@@ -10,6 +10,8 @@ import Observation
     }
 
     public private(set) var states: [String: LoadStatus] = [:]
+    /// Downloads that broke off (no network, server error) and were not tried again since.
+    private var failures: Set<String> = []
     let root: URL
     private let session: URLSession
     private var tasks: [String: Task<Void, Never>] = [:]
@@ -101,6 +103,7 @@ import Observation
         // Surah files (tamSure) are streamed, not downloaded verse by verse.
         guard tasks[a] == nil, k.fullSurah == nil else { return }
         states[a] = .downloading(0)
+        failures.remove(a)
         tasks[a] = Task {
             defer { tasks[a] = nil }
             let folder = root.appending(path: k.id)
@@ -109,6 +112,13 @@ import Observation
             fallback.isExcludedFromBackup = true
             var rootURL = root
             try? rootURL.setResourceValues(fallback)
+            // The Besmele before the surah is Fâtiha 1; without it the surah would not start offline.
+            if surah != 1, surah != 9, !exists(k, surah: 1, verse: 1),
+                let (temporary, answer) = try? await session.download(from: k.remote(surah: 1, verse: 1)),
+                (answer as? HTTPURLResponse)?.statusCode == 200
+            {
+                try? FileManager.default.moveItem(at: temporary, to: local(k, surah: 1, verse: 1))
+            }
             for verse in 1...verseCount {
                 if Task.isCancelled { break }
                 if !exists(k, surah: surah, verse: verse) {
@@ -118,6 +128,7 @@ import Observation
                         (answer as? HTTPURLResponse)?.statusCode == 200
                     else {
                         states[a] = .yok
+                        if !Task.isCancelled { failures.insert(a) }
                         return
                     }
                     try? FileManager.default.moveItem(at: temporary, to: local(k, surah: surah, verse: verse))
@@ -128,23 +139,29 @@ import Observation
         }
     }
 
+    /// Whether the last attempt to download this surah broke off.
+    public func hasFailed(_ k: Reciter, surah: Int) -> Bool { failures.contains(Self.key(k, surah)) }
+
     public func cancel(_ k: Reciter, surah: Int) {
         tasks[Self.key(k, surah)]?.cancel()
     }
 
     public func delete(_ k: Reciter, surah: Int, verseCount: Int) {
+        cancel(k, surah: surah)
         for verse in 1...verseCount {
             try? FileManager.default.removeItem(at: local(k, surah: surah, verse: verse))
         }
         states[Self.key(k, surah)] = .yok
     }
 
-    /// Downloaded surahs per reciter, for İndirilenler.
     /// Remove all surahs of a reciter at once (storage management).
     public func deleteAll(_ k: Reciter) {
+        for a in tasks.keys where a.hasPrefix("\(k.id).") { tasks[a]?.cancel() }
         try? FileManager.default.removeItem(at: root.appending(path: k.id))
+        states = states.filter { !$0.key.hasPrefix("\(k.id).") }
     }
 
+    /// Downloaded surahs per reciter, for İndirilenler.
     public func downloaded() -> [(reciter: Reciter, surah: Int, bytes: Int64)] {
         var result: [(Reciter, Int, Int64)] = []
         for k in Reciter.all {
@@ -154,7 +171,10 @@ import Observation
                     at: folder, includingPropertiesForKeys: [.fileSizeKey])
             else { continue }
             var surahs: [Int: Int64] = [:]
+            // Fâtiha 1 alone is only the Besmele of other surahs, not a downloaded Fâtiha.
+            let besmeleOnly = files.count { $0.lastPathComponent.hasPrefix("001") } == 1
             for d in files where d.pathExtension == "mp3" {
+                if besmeleOnly, d.lastPathComponent.hasPrefix("001") { continue }
                 guard let s = Int(d.lastPathComponent.prefix(3)) else { continue }
                 let b = (try? d.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 } ?? 0
                 surahs[s, default: 0] += Int64(b)

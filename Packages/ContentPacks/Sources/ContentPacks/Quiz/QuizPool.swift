@@ -63,6 +63,19 @@ public final class QuizPool: Sendable {
         s >= 78 || s == 1 || s == 36 || s == 67 || (s == 18 && a <= 10)
     }
 
+    /// Verses of two surahs that differ in Arabic but read the same in a default translation
+    /// (Bubenheim 15:11 „Gesandter“/43:7 „Prophet“): „Which surah?“ would have two right answers.
+    /// `QuizTests` checks that no further pair exists.
+    /// 20:115 has no text in the Diyanet source.
+    static let sameTranslation: Set<ContentKey> = [
+        .verse(surah: 15, verse: 11), .verse(surah: 43, verse: 7), .verse(surah: 20, verse: 115),
+        .verse(surah: 3, verse: 182), .verse(surah: 7, verse: 111), .verse(surah: 8, verse: 51),
+        .verse(surah: 17, verse: 48), .verse(surah: 23, verse: 79), .verse(surah: 25, verse: 9),
+        .verse(surah: 26, verse: 36), .verse(surah: 67, verse: 24), .verse(surah: 77, verse: 9),
+        .verse(surah: 79, verse: 15), .verse(surah: 82, verse: 1), .verse(surah: 84, verse: 25),
+        .verse(surah: 95, verse: 6),
+    ]
+
     public init(contentProvider: any ContentProvider) {
         surahs = contentProvider.surahs()
         surahByNumber = Dictionary(uniqueKeysWithValues: surahs.map { ($0.number, $0) })
@@ -100,7 +113,9 @@ public final class QuizPool: Sendable {
                     pool[k.skeleton] = k
                 }
             }
-            if let sv = Self.translationLevel(surah: a.surah, verse: a.verse, word: n) {
+            if !Self.sameTranslation.contains(a.key),
+                let sv = Self.translationLevel(surah: a.surah, verse: a.verse, word: n)
+            {
                 translationTopics.append(Topic(key: a.key.text, level: sv))
             }
             if known, let sv = Self.wordLevel(surah: a.surah, word: n) {

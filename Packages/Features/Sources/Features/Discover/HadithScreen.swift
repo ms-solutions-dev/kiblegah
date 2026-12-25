@@ -8,6 +8,7 @@ import UserData
 struct HadithScreen: View {
     @Environment(\.contentProvider) private var contentProvider
     @Environment(\.theme) private var theme
+    @Environment(\.padOpenCategory) private var openCategory
     var parent: Int?
     var title: String?
     @State private var search = ""
@@ -63,6 +64,7 @@ struct HadithScreen: View {
                     }
                 }
             }
+            .pageBackground()
             .navigationTitle(title ?? localized("sekme.hadis"))
         } else {
             categoryList
@@ -78,7 +80,22 @@ struct HadithScreen: View {
             if categories.isEmpty && hadiths.isEmpty {
                 Text(app: "hadis.bos").foregroundStyle(theme.colors.text2)
             }
-            if !categories.isEmpty {
+            if parent == nil, let openCategory {
+                Section {
+                    CategoryTileGrid(
+                        tiles: categories.map { k in
+                            let look = Self.appearance(k.id) ?? ("text.quote", .sea)
+                            return CategoryTile(
+                                id: "\(k.id)", title: k.name,
+                                subtitle: localized("hadis.ara.sonuc \(k.count)"),
+                                icon: look.0, tone: look.1, goal: .hadithCategory(k.id, k.name))
+                        }, columns: 3, tall: true, open: openCategory.open
+                    )
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                }
+            } else if !categories.isEmpty {
                 Section {
                     ForEach(categories) { k in
                         NavigationLink(value: Goal.hadithCategory(k.id, k.name)) {
@@ -103,6 +120,7 @@ struct HadithScreen: View {
             }
             Section { Text(app: "hadis.kaynak").typography(.footnote).foregroundStyle(theme.colors.text2) }
         }
+        .pageBackground()
         .navigationTitle(title ?? localized("sekme.hadis"))
     }
 

@@ -41,6 +41,7 @@ struct MemorizationScreen: View {
                 Text(app: "ezber.aciklama")
             }
         }
+        .pageBackground()
         .navigationTitle(localized("ezber.baslik"))
         .sheet(isPresented: $addOpen) { AddToMemorization() }
     }
@@ -384,7 +385,7 @@ struct MemorizationPracticeScreen: View {
     }
 
     private func listen(_ verses: [Verse]) {
-        player.reciter = Reciter.find(settings.reciter)
+        player.reciter = Reciter.recitation(settings.reciter)
         player.play(
             queue: RecitationPlayer.queue(verses: verses.map { ($0.surah, $0.verse) }, withBasmala: false))
     }

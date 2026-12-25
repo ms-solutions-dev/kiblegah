@@ -116,10 +116,10 @@ final class MeaningSearch: Sendable {
         return result.reversed()
     }
 
-    /// Verses of a translation, sorted by closeness to the query (value 0…1, damped for very short verses).
-    func search(_ text: String, pack: String, limit: Int) -> [(key: ContentKey, score: Float)] {
+    /// The query as a unit vector (mean of its word pieces); empty without a known piece.
+    func vector(_ text: String) -> [Float] {
         let parts = tokenize(text)
-        guard !parts.isEmpty, let t = table(pack) else { return [] }
+        guard !parts.isEmpty else { return [] }
         let s = loadDictionary()
         let d = Self.size
         var q = [Float](repeating: 0, count: d)
@@ -128,6 +128,14 @@ final class MeaningSearch: Sendable {
             for j in 0..<d { q[j] += s.vectors[i * d + j] }
         }
         Self.normalizeToUnit(&q)
+        return q
+    }
+
+    /// Verses of a translation, sorted by closeness to the query (value 0…1, damped for very short verses).
+    func search(_ text: String, pack: String, limit: Int) -> [(key: ContentKey, score: Float)] {
+        var q = vector(text)
+        guard !q.isEmpty, let t = table(pack) else { return [] }
+        let d = Self.size
         for j in 0..<d { q[j] -= t.center[j] }
         Self.normalizeToUnit(&q)
         var scores: [(Int, Float)] = []
@@ -144,7 +152,7 @@ final class MeaningSearch: Sendable {
         }
     }
 
-    private static func normalizeToUnit(_ v: inout [Float]) {
+    static func normalizeToUnit(_ v: inout [Float]) {
         let l = v.reduce(0) { $0 + $1 * $1 }.squareRoot()
         if l > 0 { for i in v.indices { v[i] /= l } }
     }

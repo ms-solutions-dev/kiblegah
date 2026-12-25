@@ -75,7 +75,7 @@ struct DiscoverTodayCards: View {
                     Text(verbatim: e.displayName)
                         .typography(
                             .emphasized)
-                    Text(verbatim: e.displayMeaning).typography(.footnote).lineLimit(2)
+                    Text(verbatim: e.displayMeaning).typography(.footnote)
                 }
             }
             .buttonStyle(.plain)
@@ -97,10 +97,14 @@ struct DiscoverTodayCards: View {
         if let contentProvider, let d = DuaContent.ofTheDay(contentProvider.duas(), day: .now) {
             NavigationLink(value: Goal.dua(d.slug)) {
                 card(parent: "dua.gunun", ton: .clay) {
-                    Text(verbatim: DuaContent.arabic(d, contentProvider)).typography(.arabic(size: 22))
-                        .lineLimit(2)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    // Whole or not at all: a dua is never cut off, the long ones show their reading only.
+                    let arabic = DuaContent.arabic(d, contentProvider)
+                    if arabic.count <= 90, !size.isAccessibilitySize {
+                        Text(verbatim: arabic).typography(.arabic(size: 22))
+                            .multilineTextAlignment(.trailing)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
                     Text(
                         verbatim: DuaContent.transliteration(
                             d, contentProvider, language: transliterationLanguage(settings)) ?? ""

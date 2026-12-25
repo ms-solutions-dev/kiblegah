@@ -130,6 +130,7 @@ targets:
           - CFBundleURLName: dev.ms-solutions.kiblegah
             CFBundleURLSchemes: [kiblegah]
         NSLocationWhenInUseUsageDescription: Kıble yönü ve namaz vakitleri için konumun cihazında kullanılır.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Başka bir şehre gittiğinde vakitler, widget ve bildirimler uygulamayı açmadan güncellensin diye. Konumun cihazında kalır.
         NSCameraUsageDescription: Kıble yönünü kamera görüntüsünün üzerinde göstermek için. Görüntü kaydedilmez.
         NSMotionUsageDescription: Telefonu düz ya da dik tuttuğunu anlamak için hareket sensörü kullanılır.
         NSPhotoLibraryAddUsageDescription: Paylaşım kartını Fotoğraflar'a kaydetmek için. Fotoğraflarına bakılmaz.

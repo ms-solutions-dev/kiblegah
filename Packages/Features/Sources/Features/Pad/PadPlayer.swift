@@ -324,8 +324,13 @@ struct PadPlayerPanel: View {
             case .downloading(let p):
                 ProgressView(value: p).frame(width: 40).accessibilityLabel(localized("kuran.ses.iniyor"))
             case .yok:
-                Image(systemName: "icloud").foregroundStyle(theme.colors.text2)
-                    .accessibilityLabel(localized("kuran.ses.cevrimici"))
+                if store.hasFailed(player.reciter, surah: s.surah) {
+                    Image(systemName: "exclamationmark.icloud").foregroundStyle(theme.colors.warningText)
+                        .accessibilityLabel(localized("kuran.ses.indirilemedi"))
+                } else {
+                    Image(systemName: "icloud").foregroundStyle(theme.colors.text2)
+                        .accessibilityLabel(localized("kuran.ses.cevrimici"))
+                }
             }
         }
     }

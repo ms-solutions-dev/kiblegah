@@ -74,7 +74,9 @@ struct QuestionOfTheDayCard: View {
                 let m = contentProvider.translation(a, pack: p.id)
             {
                 Text(verbatim: "„\(m.text)“").typography(.body).italic().foregroundStyle(theme.colors.text2)
-                    .lineLimit(5)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: translationSource(p.title, m.shared)).typography(.footnote)
+                    .foregroundStyle(theme.colors.text2)
             }
         case (.verseCount, .surah(let number)):
             Text(app: "bugun.soru.ayet_sayisi \(surahName(number, contentProvider))").typography(.emphasized)

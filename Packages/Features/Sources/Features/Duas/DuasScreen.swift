@@ -15,6 +15,8 @@ struct DuasScreen: View {
     @Environment(\.theme) private var theme
     @State private var search = ""
 
+    @Environment(\.padOpenCategory) private var openCategory
+
     static let categories = ["rabbena", "peygamber", "aile", "ilim"]
 
     var body: some View {
@@ -25,34 +27,19 @@ struct DuasScreen: View {
                     if let g = DuaContent.ofTheDay(tum, day: .now) {
                         Section { DuaRow(dua: g, parent: localized("dua.gunun")) }
                     }
-                    Section {
-                        let _ = store.version
-                        let fav = favorites(tum)
-                        NavigationLink(value: Goal.duaList("favori")) {
-                            // Smaller at AX sizes instead of „Favorile-/rim“.
-                            Label {
-                                Text(verbatim: localized("dua.favoriler \(fav.count)"))
-                                    .lineLimit(1).minimumScaleFactor(0.6)
-                            } icon: {
-                                Image(systemName: fav.isEmpty ? "heart" : "heart.fill")
-                            }
+                    if let openCategory {
+                        Section {
+                            CategoryTileGrid(
+                                tiles: tiles(tum), columns: 3, tall: true, open: openCategory.open
+                            )
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                         }
-                        ForEach(Self.categories, id: \.self) { k in
-                            NavigationLink(value: Goal.duaList(k)) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(verbatim: categoryName(k)).typography(.emphasized)
-                                    Text(app: "dua.adet \(tum.filter { $0.category == k }.count)").typography(
-                                        .footnote
-                                    )
-                                    .foregroundStyle(theme.colors.text2)
-                                }
-                            }
-                        }
-                    } header: {
-                        Text(app: "dua.kategoriler")
-                    } footer: {
-                        if contentProvider.unreviewed("dualar") { Text(app: "dua.ungeprueft") }
+                    } else {
+                        categories(tum, contentProvider)
                     }
+                    HadithDuaSection()
                     // Sünnet duaları.
                     SlotView(.duasSection)
                 } else {
@@ -60,15 +47,76 @@ struct DuasScreen: View {
                         search, tum, contentProvider,
                         pack: activeTranslations(contentProvider, settings).first?.id ?? "",
                         language: transliterationLanguage(settings))
-                    if result.isEmpty {
+                    let hadiths = HadithDuas.search(search, contentProvider, language: translationLanguage())
+                    if result.isEmpty && hadiths.isEmpty {
                         Text(app: "dua.ara.yok").foregroundStyle(theme.colors.text2)
                     }
                     ForEach(result) { DuaRow(dua: $0, parent: nil) }
+                    if !hadiths.isEmpty {
+                        Section {
+                            ForEach(hadiths) { HadithRow(hadith: $0) }
+                        } header: {
+                            Text(app: "dua.hadis.baslik")
+                        }
+                    }
                 }
             }
         }
         .alwaysSearchable($search, prompt: localized("dua.ara"))
+        .pageBackground()
         .navigationTitle(localized("sekme.dualar"))
+    }
+
+    private func categories(_ tum: [Dua], _ contentProvider: any ContentProvider) -> some View {
+        Section {
+            let _ = store.version
+            let fav = favorites(tum)
+            NavigationLink(value: Goal.duaList("favori")) {
+                // Smaller at AX sizes instead of „Favorile-/rim“.
+                Label {
+                    Text(verbatim: localized("dua.favoriler \(fav.count)"))
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                } icon: {
+                    Image(systemName: fav.isEmpty ? "heart" : "heart.fill")
+                }
+            }
+            ForEach(Self.categories, id: \.self) { k in
+                NavigationLink(value: Goal.duaList(k)) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: categoryName(k)).typography(.emphasized)
+                        Text(app: "dua.adet \(tum.filter { $0.category == k }.count)").typography(
+                            .footnote
+                        )
+                        .foregroundStyle(theme.colors.text2)
+                    }
+                }
+            }
+        } header: {
+            Text(app: "dua.kategoriler")
+        } footer: {
+            if contentProvider.unreviewed("dualar") { Text(app: "dua.ungeprueft") }
+        }
+    }
+
+    private static let appearance: [String: (icon: String, tone: CategoryTone)] = [
+        "rabbena": ("hands.sparkles", .clay), "peygamber": ("scroll", .sea), "aile": ("house", .turquoise),
+        "ilim": ("graduationcap", .saffron),
+    ]
+
+    private func tiles(_ tum: [Dua]) -> [CategoryTile] {
+        let _ = store.version
+        return Self.categories.map { k in
+            CategoryTile(
+                id: k, title: categoryName(k),
+                subtitle: localized("dua.adet \(tum.filter { $0.category == k }.count)"),
+                icon: Self.appearance[k]?.icon ?? "text.quote", tone: Self.appearance[k]?.tone ?? .clay,
+                goal: .duaList(k))
+        } + [
+            CategoryTile(
+                id: "favori", title: localized("dua.favoriler.baslik"),
+                subtitle: localized("dua.adet \(favorites(tum).count)"), icon: "heart", tone: .rose,
+                goal: .duaList("favori"))
+        ]
     }
 
     private func favorites(_ tum: [Dua]) -> [Dua] { tum.filter { store.isSaved($0.key.text) } }
@@ -107,12 +155,20 @@ struct DuaRow: View {
             }
             .padding(.vertical, 2)
         }
+        .padRowSelection(.dua(dua.slug))
     }
 }
 
 func duaSource(_ d: Dua, _ contentProvider: any ContentProvider) -> String {
     let name = contentProvider.surah(d.surah)?.name(language: translationLanguage()) ?? ""
     return d.first == d.end ? "\(name) \(d.surah):\(d.first)" : "\(name) \(d.surah):\(d.first)–\(d.end)"
+}
+
+/// Title of the translation, with the verses it covers if they go beyond the dua (Diyanet 26:75–89).
+func duaTranslationSource(_ d: Dua, _ contentProvider: any ContentProvider, _ pack: PackManifest?) -> String {
+    guard let pack else { return "" }
+    return translationSource(
+        pack.title, DuaContent.translationReach(d, contentProvider, pack: pack.id))
 }
 
 /// List of a category or of the favorites (empty/filled).
@@ -134,6 +190,7 @@ struct DuaListScreen: View {
             }
             ForEach(l) { DuaRow(dua: $0, parent: nil) }
         }
+        .pageBackground()
         .navigationTitle(category == "favori" ? localized("dua.favoriler.baslik") : categoryName(category))
     }
 }
@@ -171,7 +228,9 @@ struct DuaDetailScreen: View {
                         isItalic: false)
                     section("dua.anlami", meaning, size: settings.translationSize, isItalic: false)
                     NavigationLink(value: Goal.verse(.verse(surah: d.surah, verse: d.first))) {
-                        Text(app: "dua.kaynak \(duaSource(d, contentProvider)) \(translation?.title ?? "")")
+                        // The meal can reach beyond the dua; the source then names its verses.
+                        let source = duaTranslationSource(d, contentProvider, translation)
+                        Text(app: "dua.kaynak \(duaSource(d, contentProvider)) \(source)")
                             .typography(
                                 .secondary
                             )
@@ -239,7 +298,7 @@ struct DuaDetailScreen: View {
         VStack(spacing: 10) {
             Button {
                 if let s = contentProvider.surah(d.surah) {
-                    player.reciter = Reciter.find(settings.reciter)
+                    player.reciter = Reciter.recitation(settings.reciter)
                     player.play(surah: s.number, verseCount: s.verseCount, verse: d.first, end: d.end)
                 }
             } label: {
@@ -258,11 +317,12 @@ struct DuaDetailScreen: View {
                 Label(localized("dua.anlami_dinle"), systemImage: "speaker.wave.2").frame(maxWidth: .infinity)
             }
             .buttonStyle(SecondaryButton())
-            let translation = activeTranslations(contentProvider, settings).first?.title
+            let translation = duaTranslationSource(
+                d, contentProvider, activeTranslations(contentProvider, settings).first)
             ShareButton(
                 .dua(
                     arabic: DuaContent.arabic(d, contentProvider), meaning: meaning,
-                    source: [duaSource(d, contentProvider), translation ?? ""].filter { !$0.isEmpty }.joined(
+                    source: [duaSource(d, contentProvider), translation].filter { !$0.isEmpty }.joined(
                         separator: " · "),
                     slug: d.slug),
                 labeled: true

@@ -139,6 +139,29 @@
           }
         }
       }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir şehre gittiğinde vakitler, widget ve bildirimler uygulamayı açmadan güncellensin diye. Konumun cihazında kalır."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damit Gebetszeiten, Widget und Mitteilungen in einer anderen Stadt nachziehen, ohne dass du die App öffnest. Dein Standort bleibt auf dem Gerät."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So prayer times, widget and notifications follow you to another city without opening the app. Your location stays on your device."
+          }
+        }
+      }
     }
   }
 }

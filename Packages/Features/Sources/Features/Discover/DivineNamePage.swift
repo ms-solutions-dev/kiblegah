@@ -145,7 +145,7 @@ struct DivineNameDetailScreen: View {
                 .frame(height: 160)
                 if verses.count > 1 {
                     let i = (page.flatMap { verses.firstIndex(of: $0) } ?? 0) + 1
-                    Text(verbatim: "‹  \(i) / \(verses.count)  ›").typography(.footnote).monospacedDigit()
+                    Text(verbatim: "\(i) / \(verses.count)").typography(.footnote).monospacedDigit()
                         .foregroundStyle(theme.colors.text2)
                 }
             }
@@ -181,6 +181,7 @@ struct DivineNameDetailScreen: View {
                     .background(theme.colors.surface, in: .capsule)
                     .overlay(Capsule().strokeBorder(theme.colors.line))
                     .foregroundStyle(theme.colors.text)
+                    .frame(minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(.plain)
         } else {
@@ -279,6 +280,7 @@ struct DivineNameVerseCard: View {
                         contentProvider.translation(key, pack: $0.id)
                     })
                 {
+                    SharedTranslationNote(shared: translation.shared)
                     Text(verbatim: translation.text).typography(.footnote).foregroundStyle(theme.colors.text2)
                         .multilineTextAlignment(.center).lineLimit(2)
                 }

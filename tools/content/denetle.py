@@ -21,15 +21,35 @@ ZAEHLUNG = {
                    ("SELECT count(*) FROM cuz", 30)],
     "meal": [("SELECT count(*) FROM meal", 6236)],
     "okunus": [("SELECT count(*) FROM okunus", 6236)],
-    "tefsir": [("SELECT count(*) FROM tefsir", 6236)],
+    # Ranges without overlap, no leftover numbers, equal neighbours are one range.
+    "tefsir": [("SELECT sum(son - ilk + 1) BETWEEN 6225 AND 6236 FROM tefsir", 1),
+               ("SELECT count(*) FROM tefsir x JOIN tefsir y ON y.sure = x.sure AND y.ilk > x.ilk AND y.ilk <= x.son", 0),
+               ("SELECT count(*) FROM tefsir x JOIN tefsir y ON y.sure = x.sure AND y.ilk = x.son + 1 AND y.metin = x.metin", 0),
+               ("SELECT count(*) FROM tefsir WHERE metin GLOB '[0-9]*' OR metin GLOB '-[0-9]*' OR metin GLOB '&*'", 0)],
     "esma": [("SELECT count(*) FROM esma", 99)],
     "dua": [("SELECT count(*) >= 50 FROM dua", 1)],
     # 63 verses have no rule (cpfair), so only a lower bound on the spans.
     "tecvid": [("SELECT count(*) > 60000 FROM tecvid", 1)],
     "hadis": [("SELECT count(DISTINCT kimlik) > 2000 FROM hadis", 1), ("SELECT count(*) > 100 FROM bag", 1)],
+    "kitaplik": [("SELECT count(DISTINCT dil) FROM kitap", 3), ("SELECT count(*) >= 100 FROM kitap", 1),
+                 ("SELECT count(*) FROM kitap WHERE url NOT LIKE 'https://%.pdf'", 0)],
     "arama-vektor": [("SELECT count(*) % 6236 FROM ayet", 0), ("SELECT count(*) >= 3 FROM merkez", 1),
                      ("SELECT count(*) FROM ayet WHERE length(vektor) <> 260", 0)],
 }
+
+
+def meal_gruplari(db: sqlite3.Connection) -> list[str]:
+    """No verse may silently carry the text of another: equal neighbours must be listed in `grup`."""
+    metin = {(s, a): (m or "").strip() for s, a, m in db.execute("SELECT sure, ayet, metin FROM meal")}
+    grup = db.execute("SELECT sure, ilk, son FROM grup").fetchall()
+    icinde = {(s, a): (s, i) for s, i, j in grup for a in range(i, j + 1)}
+    h = [f"{s}:{a} without text" for (s, a), m in metin.items() if not m]
+    h += [f"{s}:{a} and {s}:{a + 1} equal, but not a group" for (s, a), m in metin.items()
+          if metin.get((s, a + 1)) == m
+          and (icinde.get((s, a)) is None or icinde.get((s, a)) != icinde.get((s, a + 1)))]
+    h += [f"group {s}:{i}-{j} has different texts" for s, i, j in grup
+          if i >= j or len({metin.get((s, a)) for a in range(i, j + 1)}) != 1]
+    return h[:10]
 
 
 def main() -> int:
@@ -63,6 +83,8 @@ def main() -> int:
                 gercek = db.execute(sorgu).fetchone()[0]
                 if gercek != beklenen:
                     hatalar.append(f"{m['id']}: {sorgu} -> {gercek}, expected {beklenen}")
+            if m["art"] == "meal":
+                hatalar += [f"{m['id']}: {h}" for h in meal_gruplari(db)]
         except sqlite3.Error as e:
             hatalar.append(f"{m['id']}: {e}")
         finally:
